@@ -4,7 +4,7 @@ Application web statique en français pour le Ministère Christ Roi, avec un ver
 
 ## Publier l’application sur Render
 
-Le site est en ligne à l’adresse [ministere-christ-roi.onrender.com](https://ministere-christ-roi.onrender.com). Render publie le dossier racine du dépôt GitHub sur la branche `main` et redéploie automatiquement chaque nouveau commit. Le fichier `render.yaml` décrit aussi la configuration du site statique pour un déploiement Blueprint.
+Le site est en ligne à l’adresse [ministere-christ-roi.onrender.com](https://ministere-christ-roi.onrender.com). Render publie le dossier racine du dépôt GitHub depuis la branche `main`. Avec une source ajoutée par URL publique, les nouveaux commits doivent être déployés depuis le tableau de bord Render (**Manual Deploy → Deploy latest commit**). Pour automatiser les déploiements, connecte le fournisseur GitHub dans Render et crée le Blueprint décrit par `render.yaml`.
 
 `file://` n’est pas un mode de publication valide : les service workers nécessitent HTTPS (ou `localhost` pour le développement).
 

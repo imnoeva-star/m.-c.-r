@@ -1,4 +1,3 @@
-const PREVIEW_DEFAULT = "2026-11-28";
 const STORAGE_KEY = "bulles-daube.v1";
 const INSTALL_DISMISSED_KEY = "petite-bulle.install-dismissed.v1";
 const ADVENT_LENGTH = 27;
@@ -187,7 +186,7 @@ function toInputDate(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-dateInput.value = toInputDate(new Date()) || PREVIEW_DEFAULT;
+dateInput.value = toInputDate(new Date());
 
 function persistData() {
   try {
@@ -215,7 +214,7 @@ function localDate(date) {
 }
 
 function selectedDate() {
-  if (!dateInput.value) dateInput.value = toInputDate(new Date()) || PREVIEW_DEFAULT;
+  if (!dateInput.value) dateInput.value = toInputDate(new Date());
   const [year, month, day] = dateInput.value.split("-").map(Number);
   return new Date(year, month - 1, day, 12);
 }
@@ -345,6 +344,8 @@ function renderSeasonalDay(date, season) {
 
 function renderAdvent(date, startDate, isPreview) {
   const root = $("#advent-weeks");
+  const todayNumber = dateNumber(new Date());
+  const selectedNumber = dateNumber(date);
   root.replaceChildren();
 
   weeks.forEach((week, weekIndex) => {
@@ -358,12 +359,16 @@ function renderAdvent(date, startDate, isPreview) {
 
     for (let index = week.start; index <= week.end; index += 1) {
       const day = dayDate(index, startDate);
-      const isAvailable = day <= date;
+      const dayNumber = dateNumber(day);
+      const isAvailable = dayNumber <= selectedNumber;
+      const isPast = dayNumber < todayNumber;
+      const isToday = dayNumber === todayNumber;
       const button = document.createElement("button");
       button.type = "button";
-      button.className = `day-bubble${isAvailable ? " is-open" : ""}${day.toDateString() === date.toDateString() ? " is-today" : ""}`;
+      button.className = `day-bubble${isAvailable ? " is-open" : ""}${isPast ? " is-past" : ""}${isToday ? " is-today" : ""}`;
       button.disabled = !isAvailable;
-      button.setAttribute("aria-label", `${localDate(day)}${isAvailable ? ", ouvrir le verset" : ", verset bientôt disponible"}`);
+      const dayStatus = isToday ? ", aujourd’hui" : isPast ? ", jour passé" : "";
+      button.setAttribute("aria-label", `${localDate(day)}${dayStatus}${isAvailable ? ", ouvrir le verset" : ", verset bientôt disponible"}`);
       button.innerHTML = `<span class="day-number">${day.getDate()}</span><span class="day-name">${["D", "L", "M", "M", "J", "V", "S"][day.getDay()]}</span>`;
       if (isAvailable) button.addEventListener("click", () => openBubble(index, startDate, week, weekIndex));
       days.append(button);

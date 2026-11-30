@@ -1,6 +1,6 @@
 # Ministère Christ Roi
 
-Application web statique en français pour le Ministère Christ Roi, avec un verset biblique quotidien (Louis Segond 1910). Le profil, les préférences et le carnet sont enregistrés dans le stockage local du navigateur.
+Application web statique en français pour le Ministère Christ Roi, avec un verset biblique quotidien (Louis Segond 1910) et un calendrier qui suit la date locale. Le profil, les préférences et le carnet sont enregistrés dans le stockage local du navigateur.
 
 À chaque ouverture, un écran aux couleurs du Ministère Christ Roi présente le logo et écrit « Bonjour » ou « Bonsoir », avec le prénom s’il est enregistré sur cet appareil. Le profil n’est pas demandé automatiquement.
 

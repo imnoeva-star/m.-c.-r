@@ -205,6 +205,7 @@ body.is-welcoming { overflow: hidden; }
 .eyebrow { display: flex; align-items: center; gap: 8px; }
 .eyebrow-spark { color: var(--gold); font-size: 14px; }
 h1, h2, h3, p { overflow-wrap: anywhere; }
+.entry-greeting:focus, #advent-title:focus { outline: none; }
 .welcome-row h1, .page-heading h1 {
   margin: 13px 0 9px;
   color: var(--blue-deep);
@@ -280,6 +281,8 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 }
 .day-bubble.is-open { background: #edf3fa; color: var(--blue); cursor: pointer; }
 .day-bubble.is-open:hover { border-color: #b7c8dc; background: #e3edf8; transform: translateY(-1px); }
+.day-bubble.is-open.is-past { position: relative; background: #f0f4f1; color: #64796c; }
+.day-bubble.is-open.is-past::after { position: absolute; top: 2px; right: 4px; color: #43856a; content: "✓"; font-size: 8px; line-height: 1; }
 .day-bubble.is-today { border-color: var(--gold); background: #fff9eb; color: #735417; }
 .day-number { font-size: 14px; font-weight: 700; }
 .day-name { font-size: 9px; opacity: .75; }
@@ -407,6 +410,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   .app-shell { padding: 0 28px; }
   .main-layout { grid-template-columns: 190px minmax(0, 1fr); gap: 30px; }
   .journal-layout { grid-template-columns: 1fr; }
+  .weeks-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 700px) {
@@ -477,6 +481,25 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   .verse-card { grid-column: auto; }
   .verse-card .serif-copy { font-size: 19px; }
   .share-footer { align-items: flex-start; flex-direction: column; }
+}
+
+@media (max-width: 420px) {
+  .app-shell { padding: 0 12px; }
+  .topbar { min-height: 68px; gap: 6px; }
+  .brand { gap: 6px; }
+  .brand-logo { width: 38px; height: 38px; }
+  .brand-name { font-size: 14px; }
+  .topbar-tools { gap: 5px; }
+  .connection-badge { display: none; }
+  .date-preview { min-height: 32px; gap: 3px; padding: 0 5px; }
+  .date-preview input { width: 98px; }
+  .install-app, .profile-trigger { width: 32px; min-height: 32px; justify-content: center; padding: 0; }
+  .welcome-row { gap: 8px; }
+  .season-stamp { width: 68px; height: 68px; }
+  .season-stamp strong { font-size: 17px; }
+  .week-card { padding: 12px 9px; }
+  .week-days { gap: 3px; }
+  .day-bubble { min-height: 40px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

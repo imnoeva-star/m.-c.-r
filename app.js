@@ -293,6 +293,41 @@ function renderProfileGreeting() {
   document.body.dataset.ageBand = profile ? profile.ageBand : "";
 }
 
+function greetingForHour(hour) {
+  if (hour >= 5 && hour < 12) return "Bonjour";
+  if (hour >= 12 && hour < 18) return "Bon après-midi";
+  return "Bonsoir";
+}
+
+function closeEntryScreen() {
+  const entryScreen = $("#entry-screen");
+  if (entryScreen.hidden || entryScreen.classList.contains("is-leaving")) return;
+
+  window.clearTimeout(entryScreenTimer);
+  const finish = () => {
+    entryScreen.hidden = true;
+    entryScreen.classList.remove("is-leaving");
+    document.body.classList.remove("is-welcoming");
+    $("#app-shell").removeAttribute("inert");
+    $("#app-shell").removeAttribute("aria-hidden");
+    $(".mobile-nav").removeAttribute("inert");
+    $(".mobile-nav").removeAttribute("aria-hidden");
+    if (appData.profile) $("#advent-title").focus();
+    else showProfileEditor();
+  };
+
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    finish();
+    return;
+  }
+
+  entryScreen.classList.add("is-leaving");
+  window.setTimeout(finish, 450);
+}
+
+let entryScreenTimer = 0;
+$("#enter-app").addEventListener("click", closeEntryScreen);
+
 function renderSeasonalDay(date, season) {
   const data = window.SEASONAL_CONTENT[season.id];
   const elapsedDays = dateNumber(date) - dateNumber(season.start);
@@ -655,13 +690,15 @@ if (!isAppInstalled() && !installNoticeWasDismissed()) {
   window.setTimeout(showInstallBanner, 3000);
 }
 document.addEventListener("keydown", event => {
+  const entryDialog = $("#entry-screen").hidden ? null : $("#entry-screen");
   const profileDialog = $("#profile-overlay").hidden ? null : $(".profile-card", $("#profile-overlay"));
   const bubbleDialog = $("#bubble-modal").hidden ? null : $("#bubble-sheet");
-  const dialog = profileDialog || bubbleDialog;
+  const dialog = entryDialog || profileDialog || bubbleDialog;
   if (!dialog) return;
 
   if (event.key === "Escape") {
-    if (bubbleDialog) closeBubble();
+    if (entryDialog) closeEntryScreen();
+    else if (bubbleDialog) closeBubble();
     else closeProfileEditor();
     return;
   }
@@ -784,7 +821,14 @@ renderSeason();
 renderAdvice(savedAdviceFilter);
 renderNotes();
 updateConnectionStatus();
-if (!appData.profile) showProfileEditor();
+$("#entry-greeting").textContent = greetingForHour(new Date().getHours());
+$("#entry-name").textContent = appData.profile ? `, ${appData.profile.name}` : "";
+$("#entry-message").textContent = appData.profile
+  ? "Heureux de te retrouver pour un moment de foi."
+  : "Bienvenue dans ton espace de foi. Que le Seigneur t’accompagne.";
+document.body.classList.add("is-welcoming");
+$("#enter-app").focus();
+entryScreenTimer = window.setTimeout(closeEntryScreen, 2800);
 scheduleMidnightRefresh();
 
 if ("serviceWorker" in navigator) {

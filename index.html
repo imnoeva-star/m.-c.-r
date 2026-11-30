@@ -15,7 +15,24 @@
     <title>Ministère Christ Roi — verset du jour</title>
   </head>
   <body>
-    <div class="app-shell">
+    <div class="entry-screen" id="entry-screen" role="dialog" aria-modal="true" aria-labelledby="entry-greeting" aria-describedby="entry-message">
+      <div class="entry-orb entry-orb-one" aria-hidden="true"></div>
+      <div class="entry-orb entry-orb-two" aria-hidden="true"></div>
+      <div class="entry-content">
+        <div class="entry-logo-frame">
+          <span class="entry-logo-orbit" aria-hidden="true"></span>
+          <img class="entry-logo" src="./Logo.jpeg" width="92" height="92" alt="">
+        </div>
+        <p class="entry-brand">MINISTÈRE CHRIST ROI <span>·</span> M.C.R</p>
+        <h1 class="entry-greeting"><span id="entry-greeting">Bienvenue</span><span class="entry-name" id="entry-name"></span></h1>
+        <p class="entry-message" id="entry-message">Que la paix du Seigneur accompagne ce moment.</p>
+        <div class="entry-divider" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+        <button class="entry-button" id="enter-app" type="button">Entrer dans mon espace <span aria-hidden="true">↗</span></button>
+        <p class="entry-caption">Un verset pour chaque jour, une espérance pour chaque instant.</p>
+      </div>
+    </div>
+
+    <div class="app-shell" id="app-shell" inert aria-hidden="true">
       <header class="topbar">
         <a class="brand" href="#" aria-label="Ministère Christ Roi, accueil" data-view-link="advent">
           <img class="brand-logo" src="./Logo.jpeg" width="56" height="43" alt="">
@@ -66,7 +83,7 @@
             <div class="welcome-row">
               <div>
                 <p class="eyebrow"><span class="eyebrow-spark">✦</span> <span id="season-eyebrow">UN VERSET POUR AUJOURD’HUI</span></p>
-                <h1 id="advent-title"><span class="heading-main">La Parole,</span> <span id="season-heading-accent">au cœur de chaque jour.</span></h1>
+                <h1 id="advent-title" tabindex="-1"><span class="heading-main">La Parole,</span> <span id="season-heading-accent">au cœur de chaque jour.</span></h1>
                 <p class="intro-copy" id="season-intro">Chaque jour, un verset biblique complet pour nourrir ta foi et t’encourager.</p>
               </div>
               <div class="season-stamp" id="season-stamp" aria-label="Avent 2026"><span id="season-stamp-label">AVENT</span><strong id="season-stamp-year">2026</strong><i id="season-stamp-icon">✷</i></div>
@@ -214,7 +231,7 @@
       <button class="button-primary" id="install-dialog-close" type="button">J’ai compris</button>
     </dialog>
 
-    <nav class="mobile-nav" aria-label="Navigation principale">
+    <nav class="mobile-nav" aria-label="Navigation principale" inert aria-hidden="true">
       <button class="nav-item active" type="button" data-view="advent" aria-current="page"><span class="nav-icon">✳</span><span>Versets</span></button>
       <button class="nav-item" type="button" data-view="advice"><span class="nav-icon">☼</span><span>Conseils</span></button>
       <button class="nav-item" type="button" data-view="journal"><span class="nav-icon">▤</span><span>Carnet</span></button>

@@ -2,6 +2,8 @@
 
 Application web statique en français pour le Ministère Christ Roi, avec un verset biblique quotidien (Louis Segond 1910). Le profil, les préférences et le carnet sont enregistrés dans le stockage local du navigateur.
 
+À chaque ouverture, un écran d’accueil animé salue la personne selon l’heure locale et, si elle a créé un profil sur cet appareil, affiche son prénom. L’animation peut être passée immédiatement et respecte le réglage de mouvement réduit de l’appareil.
+
 ## Publier l’application sur Render
 
 Le site est en ligne à l’adresse [ministere-christ-roi.onrender.com](https://ministere-christ-roi.onrender.com). Render publie le dossier racine du dépôt GitHub depuis la branche `main`. Avec une source ajoutée par URL publique, les nouveaux commits doivent être déployés depuis le tableau de bord Render (**Manual Deploy → Deploy latest commit**). Pour automatiser les déploiements, connecte le fournisseur GitHub dans Render et crée le Blueprint décrit par `render.yaml`.

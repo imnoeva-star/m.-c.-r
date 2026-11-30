@@ -286,7 +286,7 @@ function renderProfileGreeting() {
     senior: `BONJOUR ${name} · UN VERSET POUR AUJOURD’HUI`
   };
   $("#season-eyebrow").textContent = profile ? greetings[profile.ageBand] : "UN VERSET POUR AUJOURD’HUI";
-  $("#profile-trigger").hidden = !profile;
+  $("#profile-trigger").hidden = false;
   $("#profile-name").textContent = profile ? name : "Mon profil";
   $("#profile-avatar").textContent = profile ? [...name][0].toLocaleUpperCase("fr") : "☺";
   $("#profile-trigger").setAttribute("aria-label", profile ? `Modifier le profil de ${name}` : "Créer mon profil");
@@ -294,9 +294,7 @@ function renderProfileGreeting() {
 }
 
 function greetingForHour(hour) {
-  if (hour >= 5 && hour < 12) return "Bonjour";
-  if (hour >= 12 && hour < 18) return "Bon après-midi";
-  return "Bonsoir";
+  return hour >= 5 && hour < 18 ? "Bonjour" : "Bonsoir";
 }
 
 function closeEntryScreen() {
@@ -312,8 +310,7 @@ function closeEntryScreen() {
     $("#app-shell").removeAttribute("aria-hidden");
     $(".mobile-nav").removeAttribute("inert");
     $(".mobile-nav").removeAttribute("aria-hidden");
-    if (appData.profile) $("#advent-title").focus();
-    else showProfileEditor();
+    $("#advent-title").focus();
   };
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -326,7 +323,6 @@ function closeEntryScreen() {
 }
 
 let entryScreenTimer = 0;
-$("#enter-app").addEventListener("click", closeEntryScreen);
 
 function renderSeasonalDay(date, season) {
   const data = window.SEASONAL_CONTENT[season.id];
@@ -821,14 +817,21 @@ renderSeason();
 renderAdvice(savedAdviceFilter);
 renderNotes();
 updateConnectionStatus();
-$("#entry-greeting").textContent = greetingForHour(new Date().getHours());
-$("#entry-name").textContent = appData.profile ? `, ${appData.profile.name}` : "";
-$("#entry-message").textContent = appData.profile
-  ? "Heureux de te retrouver pour un moment de foi."
-  : "Bienvenue dans ton espace de foi. Que le Seigneur t’accompagne.";
+const entryGreeting = $("#entry-greeting");
+const greeting = `${greetingForHour(new Date().getHours())}${appData.profile ? `, ${appData.profile.name}` : ""}`;
+entryGreeting.setAttribute("aria-label", greeting);
+const greetingLetters = document.createDocumentFragment();
+[...greeting].forEach((letter, index) => {
+  const character = document.createElement("span");
+  character.setAttribute("aria-hidden", "true");
+  character.textContent = letter === " " ? "\u00a0" : letter;
+  character.style.setProperty("--letter-index", index);
+  greetingLetters.append(character);
+});
+entryGreeting.replaceChildren(greetingLetters);
 document.body.classList.add("is-welcoming");
-$("#enter-app").focus();
-entryScreenTimer = window.setTimeout(closeEntryScreen, 2800);
+entryGreeting.focus();
+entryScreenTimer = window.setTimeout(closeEntryScreen, 3200);
 scheduleMidnightRefresh();
 
 if ("serviceWorker" in navigator) {

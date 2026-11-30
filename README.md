@@ -2,7 +2,7 @@
 
 Application web statique en français pour le Ministère Christ Roi, avec un verset biblique quotidien (Louis Segond 1910). Le profil, les préférences et le carnet sont enregistrés dans le stockage local du navigateur.
 
-À chaque ouverture, un écran d’accueil animé salue la personne selon l’heure locale et, si elle a créé un profil sur cet appareil, affiche son prénom. L’animation peut être passée immédiatement et respecte le réglage de mouvement réduit de l’appareil.
+À chaque ouverture, un écran sobre écrit « Bonjour » ou « Bonsoir » et, si un prénom est enregistré sur cet appareil, l’ajoute au salut. Le profil n’est pas demandé automatiquement.
 
 ## Publier l’application sur Render
 

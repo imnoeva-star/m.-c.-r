@@ -55,14 +55,23 @@ body.is-welcoming { overflow: hidden; }
   display: grid;
   place-items: center;
   padding: 24px;
-  background: var(--paper);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgb(39 81 126 / 76%), transparent 29rem),
+    linear-gradient(145deg, #0b2747, #123f78 58%, #0c2e59);
 }
-.entry-greeting { margin: 0; color: var(--blue-deep); font-family: "Fraunces", Georgia, serif; font-size: clamp(38px, 8vw, 64px); font-weight: 500; letter-spacing: -.8px; line-height: 1.15; text-align: center; white-space: pre-wrap; }
+.entry-content { position: relative; display: flex; width: min(520px, 100%); flex-direction: column; align-items: center; gap: 27px; text-align: center; }
+.entry-content::before { position: absolute; top: -34px; width: 190px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgb(231 199 127 / 22%), transparent 70%); content: ""; pointer-events: none; }
+.entry-logo-frame { position: relative; display: grid; width: 112px; height: 112px; place-items: center; border: 1px solid rgb(231 199 127 / 65%); border-radius: 50%; box-shadow: 0 0 35px rgb(231 199 127 / 12%); }
+.entry-logo { width: 88px; height: 88px; border: 3px solid rgb(255 255 255 / 92%); border-radius: 50%; object-fit: cover; box-shadow: 0 12px 34px rgb(3 18 37 / 32%); }
+.entry-greeting { position: relative; margin: 0; color: #fff; font-family: "Fraunces", Georgia, serif; font-size: clamp(38px, 8vw, 64px); font-weight: 500; letter-spacing: -.8px; line-height: 1.15; text-align: center; white-space: pre-wrap; text-shadow: 0 3px 20px rgb(0 0 0 / 18%); }
 .entry-greeting span { display: inline-block; }
 @media (prefers-reduced-motion: no-preference) {
+  .entry-logo-frame { animation: entry-logo-in .75s .08s cubic-bezier(.2, .75, .25, 1) both; }
   .entry-greeting span { animation: entry-letter-in .22s ease-out both; animation-delay: calc(var(--letter-index) * 55ms); }
   .entry-screen.is-leaving { animation: entry-fade-out .45s ease forwards; pointer-events: none; }
 }
+@keyframes entry-logo-in { from { opacity: 0; transform: scale(.82) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
 @keyframes entry-letter-in { from { opacity: 0; transform: translateY(.22em); } to { opacity: 1; transform: translateY(0); } }
 @keyframes entry-fade-out { to { opacity: 0; visibility: hidden; } }
 
@@ -474,7 +483,7 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   .nav-item, .day-bubble, .button-primary, .filter-chip { transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .entry-screen, .entry-greeting span {
+  .entry-screen, .entry-logo-frame, .entry-greeting span {
     animation: none !important;
     transition: none !important;
   }

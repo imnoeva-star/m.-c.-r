@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#fdfbf7">
+    <meta name="description" content="Un verset biblique chaque jour avec le Ministère Christ Roi.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Ministère Christ Roi">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./styles.css">
+    <title>Ministère Christ Roi — verset du jour</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Ministère Christ Roi, accueil" data-view-link="advent">
+          <img class="brand-logo" src="./Logo.jpeg" width="56" height="43" alt="">
+          <span class="brand-name">M.C.R</span>
+        </a>
+        <div class="topbar-tools">
+          <span class="connection-badge" id="connection-status"><span class="status-dot"></span><span id="connection-label">Vérification hors ligne…</span></span>
+          <button class="install-app" id="install-app" type="button" aria-label="Installer Ministère Christ Roi" aria-haspopup="dialog" hidden><span class="install-icon" aria-hidden="true">↓</span><span class="install-label">Installer l’app</span></button>
+          <span class="sr-only" id="install-status" role="status" aria-live="polite"></span>
+          <label class="date-preview">
+            <span class="sr-only">Choisir une date à afficher</span>
+            <span aria-hidden="true">◷</span>
+            <input id="preview-date" type="date" value="2026-11-28" title="La date du jour est affichée par défaut; choisis une autre date pour explorer.">
+          </label>
+          <button class="profile-trigger" id="profile-trigger" type="button" aria-label="Ouvrir mon profil" hidden><span class="profile-avatar" id="profile-avatar">☺</span><span id="profile-name">Mon profil</span></button>
+        </div>
+      </header>
+
+      <aside class="install-banner" id="install-banner" role="region" aria-label="Installer Ministère Christ Roi" aria-live="polite" aria-atomic="true" hidden>
+        <span class="install-banner-icon" aria-hidden="true">✦</span>
+        <div class="install-banner-copy">
+          <strong>Ministère Christ Roi, partout avec toi</strong>
+          <span>Installe l’application pour la retrouver sur ton écran d’accueil.</span>
+        </div>
+        <div class="install-banner-actions">
+          <button class="install-banner-action" id="install-banner-action" type="button">Installer</button>
+          <button class="install-banner-dismiss" id="install-banner-dismiss" type="button" aria-label="Plus tard" title="Plus tard">×</button>
+        </div>
+      </aside>
+
+      <main class="main-layout">
+        <aside class="side-rail">
+          <p class="rail-label">ESPACE DE FOI</p>
+          <nav class="main-nav" aria-label="Navigation principale">
+            <button class="nav-item active" type="button" data-view="advent" aria-current="page"><span class="nav-icon">✳</span><span>Versets</span><span class="nav-count">27</span></button>
+            <button class="nav-item" type="button" data-view="advice"><span class="nav-icon">☼</span><span>Conseils</span></button>
+            <button class="nav-item" type="button" data-view="journal"><span class="nav-icon">▤</span><span>Carnet spirituel</span></button>
+          </nav>
+          <div class="rail-note">
+            <span class="little-sun" aria-hidden="true">☼</span>
+            <p>Un pas à la fois.<br><strong>Que Dieu t’accompagne.</strong></p>
+          </div>
+          <p class="rail-footnote">Ton espace reste sur cet appareil.</p>
+        </aside>
+
+        <section class="content-area">
+          <section class="view-panel active" id="view-advent" aria-labelledby="advent-title">
+            <div class="welcome-row">
+              <div>
+                <p class="eyebrow"><span class="eyebrow-spark">✦</span> <span id="season-eyebrow">UN VERSET POUR AUJOURD’HUI</span></p>
+                <h1 id="advent-title"><span class="heading-main">La Parole,</span> <span id="season-heading-accent">au cœur de chaque jour.</span></h1>
+                <p class="intro-copy" id="season-intro">Chaque jour, un verset biblique complet pour nourrir ta foi et t’encourager.</p>
+              </div>
+              <div class="season-stamp" id="season-stamp" aria-label="Avent 2026"><span id="season-stamp-label">AVENT</span><strong id="season-stamp-year">2026</strong><i id="season-stamp-icon">✷</i></div>
+            </div>
+            <div class="today-callout">
+              <span class="callout-icon" aria-hidden="true">☼</span>
+              <div><strong id="today-heading">Le verset du jour arrive demain</strong><p id="today-copy">Choisis une date en haut pour découvrir les versets bibliques.</p></div>
+              <span class="callout-date" id="today-date">29 NOV.</span>
+            </div>
+            <article class="season-daily-card" id="season-daily-card" hidden>
+              <div class="season-daily-heading">
+                <span class="season-daily-icon" id="season-daily-icon" aria-hidden="true">❄</span>
+                <div><p class="season-daily-kicker" id="season-daily-kicker">LE TEMPS DU MOMENT</p><h2 id="season-daily-title"></h2></div>
+                <time id="season-daily-date"></time>
+              </div>
+              <p class="season-daily-thought" id="season-daily-thought"></p>
+              <small class="season-daily-reference" id="season-daily-reference"></small>
+              <div class="season-daily-grid">
+                <div><span>UNE PETITE PISTE</span><p id="season-daily-advice"></p></div>
+                <div><span>UN GESTE POUR AUJOURD’HUI</span><p id="season-daily-challenge"></p></div>
+                <div class="season-daily-question"><span>TA QUESTION DU JOUR</span><p id="season-daily-question"></p></div>
+              </div>
+              <div class="season-daily-footer"><p id="age-personalization"></p><button class="button-primary" id="season-write-reflection" type="button">Le garder dans mon carnet <span>↗</span></button></div>
+            </article>
+            <div class="weeks-grid" id="advent-weeks"></div>
+          </section>
+
+          <section class="view-panel" id="view-advice" aria-labelledby="advice-title" hidden>
+            <div class="page-heading">
+              <p class="eyebrow"><span class="eyebrow-spark">✦</span> DES MOTS POUR LE QUOTIDIEN</p>
+              <h1 id="advice-title">Des conseils pour <span>cheminer.</span></h1>
+              <p class="intro-copy">Des pistes simples pour nourrir ta foi et avancer au quotidien.</p>
+            </div>
+            <div class="chip-row" role="group" aria-label="Filtrer les conseils" id="advice-filters">
+              <button class="filter-chip selected" type="button" data-filter="Tout" aria-pressed="true">Tout</button>
+              <button class="filter-chip" type="button" data-filter="Apaiser l’esprit" aria-pressed="false">Apaiser l’esprit</button>
+              <button class="filter-chip" type="button" data-filter="Clarté & choix" aria-pressed="false">Clarté &amp; choix</button>
+              <button class="filter-chip" type="button" data-filter="Courage" aria-pressed="false">Courage</button>
+              <button class="filter-chip" type="button" data-filter="Gratitude" aria-pressed="false">Gratitude</button>
+              <button class="filter-chip" type="button" data-filter="Relations" aria-pressed="false">Relations</button>
+            </div>
+            <div class="advice-grid" id="advice-cards"></div>
+          </section>
+
+          <section class="view-panel" id="view-journal" aria-labelledby="journal-title" hidden>
+            <div class="page-heading">
+              <p class="eyebrow"><span class="eyebrow-spark">✦</span> UN ESPACE RIEN QU’À TOI</p>
+              <h1 id="journal-title">Ton carnet <span>de bord.</span></h1>
+              <p class="intro-copy">Dépose ici ce qui prend de la place, ou garde une trace des petits bonheurs.</p>
+            </div>
+            <div class="journal-layout">
+              <div class="journal-compose card">
+                <div class="compose-heading"><span class="compose-icon">✎</span><div><h2>Comment tu te sens ?</h2><p>Quelques mots suffisent.</p></div></div>
+                <div class="mood-row" role="group" aria-label="Choisir une humeur">
+                  <button type="button" class="mood-chip" data-mood="Paisible" aria-pressed="false"><span>☁</span>Paisible</button>
+                  <button type="button" class="mood-chip" data-mood="Chargé" aria-pressed="false"><span>〰</span>Chargé</button>
+                  <button type="button" class="mood-chip" data-mood="Reconnaissant" aria-pressed="false"><span>♡</span>Reconnaissant</button>
+                  <button type="button" class="mood-chip" data-mood="En réflexion" aria-pressed="false"><span>◌</span>En réflexion</button>
+                  <button type="button" class="mood-chip" data-mood="Fatigué" aria-pressed="false"><span>☾</span>Fatigué</button>
+                </div>
+                <label class="sr-only" for="note-text">Écrire une note</label>
+                <textarea id="note-text" rows="4" placeholder="Aujourd’hui, j’ai envie de garder en tête…"></textarea>
+                <div class="compose-footer"><span id="selected-mood-label">Choisis une humeur</span><button class="button-primary" id="save-note" type="button">Garder cette note <span>↗</span></button></div>
+              </div>
+              <div class="journal-list">
+                <div class="journal-list-heading"><div><h2>Mes petites traces</h2><p id="note-count">Ton carnet est à toi, et à toi seul.</p></div><span class="journal-flower">✿</span></div>
+                <div class="journal-tools">
+                  <label class="search-box"><span aria-hidden="true">⌕</span><span class="sr-only">Chercher dans les notes</span><input id="note-search" type="search" placeholder="Chercher dans mes notes…"></label>
+                  <select id="note-filter" aria-label="Filtrer les notes par humeur"><option value="Toutes">Toutes les humeurs</option><option>Paisible</option><option>Chargé</option><option>Reconnaissant</option><option>En réflexion</option><option>Fatigué</option></select>
+                </div>
+                <div class="notes-list" id="notes-list"></div>
+              </div>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <div class="profile-overlay" id="profile-overlay" hidden>
+      <section class="profile-card" role="dialog" aria-modal="true" aria-labelledby="profile-title">
+        <div class="profile-illustration" aria-hidden="true">☼</div>
+        <p class="eyebrow">TON PETIT ESPACE PERSONNEL</p>
+        <h2 id="profile-title">Bienvenue dans ton espace.</h2>
+        <p class="profile-intro">Comment peut-on t’appeler ? Ton prénom et ta tranche d’âge nous aideront à adapter l’accueil et les petites pistes.</p>
+        <form id="profile-form">
+          <label for="profile-name-input">Ton prénom
+            <input id="profile-name-input" name="name" type="text" maxlength="40" autocomplete="given-name" required placeholder="Par exemple, Camille">
+          </label>
+          <label for="profile-age-band">Ta tranche d’âge
+            <select id="profile-age-band" name="ageBand" required>
+              <option value="" selected disabled>Choisir une tranche d’âge</option>
+              <option value="under13">Moins de 13 ans</option>
+              <option value="teen">13 à 17 ans</option>
+              <option value="adult">18 à 59 ans</option>
+              <option value="senior">60 ans et plus</option>
+            </select>
+          </label>
+          <div class="privacy-note"><span aria-hidden="true">⌂</span><p>Ton profil et tes notes restent dans ce navigateur : aucune inscription ni synchronisation. Les polices facultatives peuvent être chargées par Google lorsque tu es en ligne.</p></div>
+          <div class="profile-actions">
+            <button class="button-primary" id="profile-submit" type="submit">Entrer dans mon espace <span>↗</span></button>
+            <button class="profile-cancel" id="profile-cancel" type="button" hidden>Annuler</button>
+          </div>
+          <button class="profile-install" id="profile-install" type="button" aria-haspopup="dialog"><span aria-hidden="true">↓</span> Installer Ministère Christ Roi sur cet appareil</button>
+          <button class="profile-delete" id="profile-delete" type="button" hidden>Effacer mon profil et mes notes de cet appareil</button>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="bubble-modal" hidden>
+      <section class="bubble-sheet" id="bubble-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <button class="modal-close" id="close-modal" type="button" aria-label="Fermer">×</button>
+        <p class="eyebrow" id="modal-week-label">MÉDITATION BIBLIQUE</p>
+        <h2 id="modal-title">Jour 1</h2>
+        <p class="modal-date" id="modal-date"></p>
+        <div class="modal-content-grid">
+          <article class="modal-card verse-card"><span>VERSET BIBLIQUE DU JOUR · LOUIS SEGOND 1910</span><p class="serif-copy" id="modal-verse"></p><small id="modal-reference"></small></article>
+          <article class="modal-card"><span>CONSEIL DU JOUR</span><p id="modal-advice"></p></article>
+          <article class="modal-card"><span>À METTRE EN PRATIQUE</span><p id="modal-challenge"></p><small class="age-guidance" id="modal-age-guidance"></small></article>
+          <article class="modal-card question-card"><span>POUR MÉDITER</span><p id="modal-question"></p><button type="button" class="text-action" id="write-reflection">Noter ma réflexion <span>↗</span></button></article>
+        </div>
+        <div class="share-preview"><span>VERSET À MÉDITER ET À PARTAGER</span><p id="modal-share-text"></p><div class="share-footer"><span class="share-brand">Ministère Christ Roi <i>✳</i></span><button type="button" class="share-button" id="share-day">Partager ce verset <span>↗</span></button></div><p class="share-status" id="share-status" role="status" aria-live="polite"></p></div>
+      </section>
+    </div>
+
+    <dialog class="install-dialog" id="install-dialog" aria-labelledby="install-dialog-title">
+      <button class="modal-close" id="install-dialog-close-icon" type="button" aria-label="Fermer">×</button>
+      <div class="profile-illustration" aria-hidden="true">↓</div>
+      <p class="eyebrow">À EMPORTER AVEC TOI</p>
+      <h2 id="install-dialog-title">Installer Ministère Christ Roi</h2>
+      <p class="install-intro">L’app s’ajoute à ton écran d’accueil et reste accessible même sans connexion, après une première visite en ligne.</p>
+      <div class="install-steps">
+        <section>
+          <h3>Sur iPhone ou iPad</h3>
+          <p>Dans Safari, touche <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong>.</p>
+        </section>
+        <section>
+          <h3>Sur Android</h3>
+          <p>Dans Chrome, ouvre le menu <strong>⋮</strong> et choisis <strong>Installer l’application</strong> ou <strong>Ajouter à l’écran d’accueil</strong>.</p>
+        </section>
+        <section>
+          <h3>Sur ordinateur</h3>
+          <p>Dans Chrome ou Edge, utilise l’icône d’installation dans la barre d’adresse ou l’option d’installation du menu du navigateur.</p>
+        </section>
+      </div>
+      <button class="button-primary" id="install-dialog-close" type="button">J’ai compris</button>
+    </dialog>
+
+    <nav class="mobile-nav" aria-label="Navigation principale">
+      <button class="nav-item active" type="button" data-view="advent" aria-current="page"><span class="nav-icon">✳</span><span>Versets</span></button>
+      <button class="nav-item" type="button" data-view="advice"><span class="nav-icon">☼</span><span>Conseils</span></button>
+      <button class="nav-item" type="button" data-view="journal"><span class="nav-icon">▤</span><span>Carnet</span></button>
+    </nav>
+    <script src="./season-data.js" defer></script>
+    <script src="./daily-verses.js" defer></script>
+    <script src="./advent-data.js" defer></script>
+    <script src="./app.js" defer></script>
+  </body>
+</html>

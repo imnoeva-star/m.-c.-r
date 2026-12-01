@@ -1,11 +1,10 @@
-const CACHE_NAME = "ministere-christ-roi-v8";
+const CACHE_NAME = "ministere-christ-roi-v10";
 const APP_FILES = [
   "./",
   "./index.html",
   "./styles.css",
-  "./season-data.js",
   "./daily-verses.js",
-  "./advent-data.js",
+  "./daily-content.js",
   "./app.js",
   "./manifest.webmanifest",
   "./Logo.jpeg",

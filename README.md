@@ -1,6 +1,6 @@
 # Ministère Christ Roi
 
-Application web statique en français pour le Ministère Christ Roi, avec un verset biblique quotidien (Louis Segond 1910) et un calendrier qui suit la date locale. Le profil, les préférences et le carnet sont enregistrés dans le stockage local du navigateur.
+Application web statique en français pour le Ministère Christ Roi. La page d’accueil présente le verset biblique complet du jour (Louis Segond 1910), une explication, un conseil et une piste de réflexion. Les vues Conseils et Carnet restent accessibles. Le profil, les préférences et les notes sont enregistrés dans le stockage local du navigateur.
 
 À chaque ouverture, un écran aux couleurs du Ministère Christ Roi présente le logo et écrit « Bonjour » ou « Bonsoir », avec le prénom s’il est enregistré sur cet appareil. Le profil n’est pas demandé automatiquement.
 
@@ -10,7 +10,7 @@ Le site est en ligne à l’adresse [ministere-christ-roi.onrender.com](https://
 
 `file://` n’est pas un mode de publication valide : les service workers nécessitent HTTPS (ou `localhost` pour le développement).
 
-Après le déploiement, ouvrir l’adresse publiée une première fois avec une connexion Internet et attendre l’installation du service worker. Cette visite met en cache l’application et ses contenus ; une première visite hors ligne n’est pas possible. Tester ensuite sur au moins un téléphone et un ordinateur : navigation, ouverture d’un verset, création d’une note, rechargement hors ligne et installation depuis le navigateur.
+Après le déploiement, ouvrir l’adresse publiée une première fois avec une connexion Internet et attendre l’installation du service worker. Cette visite met en cache l’application et ses contenus ; une première visite hors ligne n’est pas possible. Tester ensuite sur au moins un téléphone et un ordinateur : affichage du verset quotidien, navigation, création d’une note, rechargement hors ligne et installation depuis le navigateur.
 
 ## Installer l’application
 
@@ -23,9 +23,10 @@ Après chaque modification des fichiers de l’application ou des contenus, incr
 ## Données et fonctionnement hors ligne
 
 - Les notes, le profil et les préférences restent dans le stockage local de ce navigateur et de cet appareil. Ils ne sont ni synchronisés ni sauvegardés automatiquement ; effacer les données du navigateur les supprime.
-- L’application contient 365 versets distincts de la Louis Segond 1910, un par jour, plus un verset dédié au 29 février. Le texte de la traduction est dans le domaine public. Source des données : [free-bible-translations](https://github.com/dfoerder/free-bible-translations), dossier `fra/lsg1910`.
+- L’application contient 365 versets distincts de la Louis Segond 1910, un par jour, plus un verset dédié au 29 février. Les explications, conseils et pistes de réflexion s’appuient sur 27 thèmes qui tournent tout au long de l’année. Le texte de la traduction est dans le domaine public. Source des données : [free-bible-translations](https://github.com/dfoerder/free-bible-translations), dossier `fra/lsg1910`.
 - Les polices Google sont facultatives et ne sont chargées que lorsque l’app est en ligne ; leur absence ne bloque aucune vue.
-- L’application reste utilisable après la première visite en ligne, tant que le navigateur conserve son cache et ses données locales.
+- Après une première visite en ligne et l’installation du service worker, les pages, les versets, le logo et les fonctions principales restent disponibles sans forfait Internet, tant que le navigateur conserve son cache et ses données locales. Si le logo JPEG ne se charge pas, l’application utilise l’icône PNG locale mise en cache.
+- La lecture du verset utilise la synthèse vocale de l’appareil. Pour écouter hors connexion, une voix française doit être installée sur l’appareil ; selon le système, son téléchargement initial peut nécessiter Internet.
 
 ## Vérification rapide des scripts
 
@@ -33,8 +34,7 @@ Avec Node.js installé, depuis ce dossier :
 
 ```powershell
 node --check .\app.js
-node --check .\advent-data.js
-node --check .\season-data.js
+node --check .\daily-content.js
 node --check .\daily-verses.js
 node --check .\sw.js
 ```

@@ -18,7 +18,7 @@
     <div class="entry-screen" id="entry-screen" role="dialog" aria-modal="true" aria-labelledby="entry-greeting">
       <div class="entry-content">
         <div class="entry-logo-frame">
-          <img class="entry-logo" src="./Logo.jpeg" width="88" height="88" alt="">
+          <img class="entry-logo" src="./Logo.jpeg" data-offline-fallback="./icon-512.png" width="88" height="88" alt="">
         </div>
         <h1 class="entry-greeting" id="entry-greeting" tabindex="-1">Bonjour</h1>
       </div>
@@ -26,19 +26,14 @@
 
     <div class="app-shell" id="app-shell" inert aria-hidden="true">
       <header class="topbar">
-        <a class="brand" href="#" aria-label="Ministère Christ Roi, accueil" data-view-link="advent">
-          <img class="brand-logo" src="./Logo.jpeg" width="56" height="43" alt="">
+        <a class="brand" href="#" aria-label="Ministère Christ Roi, accueil" data-view-link="daily">
+          <img class="brand-logo" src="./Logo.jpeg" data-offline-fallback="./icon-512.png" width="56" height="43" alt="">
           <span class="brand-name">M.C.R</span>
         </a>
         <div class="topbar-tools">
           <span class="connection-badge" id="connection-status"><span class="status-dot"></span><span id="connection-label">Vérification hors ligne…</span></span>
           <button class="install-app" id="install-app" type="button" aria-label="Installer Ministère Christ Roi" aria-haspopup="dialog" hidden><span class="install-icon" aria-hidden="true">↓</span><span class="install-label">Installer l’app</span></button>
           <span class="sr-only" id="install-status" role="status" aria-live="polite"></span>
-          <label class="date-preview">
-            <span class="sr-only">Choisir une date à afficher</span>
-            <span aria-hidden="true">◷</span>
-            <input id="preview-date" type="date" title="La date du jour est affichée par défaut; choisis une autre date pour explorer.">
-          </label>
           <button class="profile-trigger" id="profile-trigger" type="button" aria-label="Ouvrir mon profil" hidden><span class="profile-avatar" id="profile-avatar">☺</span><span id="profile-name">Mon profil</span></button>
         </div>
       </header>
@@ -59,7 +54,7 @@
         <aside class="side-rail">
           <p class="rail-label">ESPACE DE FOI</p>
           <nav class="main-nav" aria-label="Navigation principale">
-            <button class="nav-item active" type="button" data-view="advent" aria-current="page"><span class="nav-icon">✳</span><span>Versets</span><span class="nav-count">27</span></button>
+            <button class="nav-item active" type="button" data-view="daily" aria-current="page"><span class="nav-icon">✳</span><span>Verset du jour</span></button>
             <button class="nav-item" type="button" data-view="advice"><span class="nav-icon">☼</span><span>Conseils</span></button>
             <button class="nav-item" type="button" data-view="journal"><span class="nav-icon">▤</span><span>Carnet spirituel</span></button>
           </nav>
@@ -71,36 +66,41 @@
         </aside>
 
         <section class="content-area">
-          <section class="view-panel active" id="view-advent" aria-labelledby="advent-title">
+          <section class="view-panel active" id="view-daily" aria-labelledby="home-title">
             <div class="welcome-row">
               <div>
-                <p class="eyebrow"><span class="eyebrow-spark">✦</span> <span id="season-eyebrow">UN VERSET POUR AUJOURD’HUI</span></p>
-                <h1 id="advent-title" tabindex="-1"><span class="heading-main">La Parole,</span> <span id="season-heading-accent">au cœur de chaque jour.</span></h1>
-                <p class="intro-copy" id="season-intro">Chaque jour, un verset biblique complet pour nourrir ta foi et t’encourager.</p>
+                <p class="eyebrow"><span class="eyebrow-spark">✦</span> <span id="daily-eyebrow">UN VERSET POUR AUJOURD’HUI</span></p>
+                <h1 id="home-title" tabindex="-1"><span>La Parole,</span> <span>au cœur de chaque jour.</span></h1>
+                <p class="intro-copy">Un verset complet, une explication et un conseil pour accompagner ta journée.</p>
               </div>
-              <div class="season-stamp" id="season-stamp" aria-label="Avent 2026"><span id="season-stamp-label">AVENT</span><strong id="season-stamp-year">2026</strong><i id="season-stamp-icon">✷</i></div>
             </div>
-            <div class="today-callout">
-              <span class="callout-icon" aria-hidden="true">☼</span>
-              <div><strong id="today-heading">Le verset du jour arrive demain</strong><p id="today-copy">Choisis une date en haut pour découvrir les versets bibliques.</p></div>
-              <span class="callout-date" id="today-date">29 NOV.</span>
-            </div>
-            <article class="season-daily-card" id="season-daily-card" hidden>
-              <div class="season-daily-heading">
-                <span class="season-daily-icon" id="season-daily-icon" aria-hidden="true">❄</span>
-                <div><p class="season-daily-kicker" id="season-daily-kicker">LE TEMPS DU MOMENT</p><h2 id="season-daily-title"></h2></div>
-                <time id="season-daily-date"></time>
+            <article class="daily-card" id="daily-card">
+              <div class="daily-heading">
+                <span class="daily-icon" aria-hidden="true">✦</span>
+                <div><p class="daily-kicker">LA PENSÉE DU JOUR</p><h2 id="daily-theme"></h2></div>
+                <time id="daily-date"></time>
               </div>
-              <p class="season-daily-thought" id="season-daily-thought"></p>
-              <small class="season-daily-reference" id="season-daily-reference"></small>
-              <div class="season-daily-grid">
-                <div><span>UNE PETITE PISTE</span><p id="season-daily-advice"></p></div>
-                <div><span>UN GESTE POUR AUJOURD’HUI</span><p id="season-daily-challenge"></p></div>
-                <div class="season-daily-question"><span>TA QUESTION DU JOUR</span><p id="season-daily-question"></p></div>
+              <section class="daily-scripture">
+                <p id="daily-verse"></p>
+                <small id="daily-reference"></small>
+              </section>
+              <p class="daily-thought" id="daily-thought"></p>
+              <div class="daily-details">
+                <div><span>UN CONSEIL</span><p id="daily-advice"></p></div>
+                <div><span>À VIVRE AUJOURD’HUI</span><p id="daily-challenge"></p></div>
+                <div class="daily-question"><span>POUR MÉDITER</span><p id="daily-question"></p></div>
               </div>
-              <div class="season-daily-footer"><p id="age-personalization"></p><button class="button-primary" id="season-write-reflection" type="button">Le garder dans mon carnet <span>↗</span></button></div>
+              <div class="daily-footer">
+                <p id="age-personalization"></p>
+                <div class="daily-actions">
+                  <button class="button-secondary" id="read-verse" type="button" aria-pressed="false"><span id="read-verse-label">Écouter le verset</span><span id="read-verse-icon" aria-hidden="true">▶</span></button>
+                  <button class="button-secondary" id="share-day" type="button">Partager <span>↗</span></button>
+                  <button class="button-primary" id="write-reflection" type="button">Garder dans mon carnet <span>↗</span></button>
+                </div>
+              </div>
+              <p class="daily-audio-status" id="audio-status" role="status" aria-live="polite"></p>
+              <p class="daily-share-status" id="share-status" role="status" aria-live="polite"></p>
             </article>
-            <div class="weeks-grid" id="advent-weeks"></div>
           </section>
 
           <section class="view-panel" id="view-advice" aria-labelledby="advice-title" hidden>
@@ -184,22 +184,6 @@
       </section>
     </div>
 
-    <div class="modal-backdrop" id="bubble-modal" hidden>
-      <section class="bubble-sheet" id="bubble-sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-        <button class="modal-close" id="close-modal" type="button" aria-label="Fermer">×</button>
-        <p class="eyebrow" id="modal-week-label">MÉDITATION BIBLIQUE</p>
-        <h2 id="modal-title">Jour 1</h2>
-        <p class="modal-date" id="modal-date"></p>
-        <div class="modal-content-grid">
-          <article class="modal-card verse-card"><span>VERSET BIBLIQUE DU JOUR · LOUIS SEGOND 1910</span><p class="serif-copy" id="modal-verse"></p><small id="modal-reference"></small></article>
-          <article class="modal-card"><span>CONSEIL DU JOUR</span><p id="modal-advice"></p></article>
-          <article class="modal-card"><span>À METTRE EN PRATIQUE</span><p id="modal-challenge"></p><small class="age-guidance" id="modal-age-guidance"></small></article>
-          <article class="modal-card question-card"><span>POUR MÉDITER</span><p id="modal-question"></p><button type="button" class="text-action" id="write-reflection">Noter ma réflexion <span>↗</span></button></article>
-        </div>
-        <div class="share-preview"><span>VERSET À MÉDITER ET À PARTAGER</span><p id="modal-share-text"></p><div class="share-footer"><span class="share-brand">Ministère Christ Roi <i>✳</i></span><button type="button" class="share-button" id="share-day">Partager ce verset <span>↗</span></button></div><p class="share-status" id="share-status" role="status" aria-live="polite"></p></div>
-      </section>
-    </div>
-
     <dialog class="install-dialog" id="install-dialog" aria-labelledby="install-dialog-title">
       <button class="modal-close" id="install-dialog-close-icon" type="button" aria-label="Fermer">×</button>
       <div class="profile-illustration" aria-hidden="true">↓</div>
@@ -224,13 +208,12 @@
     </dialog>
 
     <nav class="mobile-nav" aria-label="Navigation principale" inert aria-hidden="true">
-      <button class="nav-item active" type="button" data-view="advent" aria-current="page"><span class="nav-icon">✳</span><span>Versets</span></button>
+      <button class="nav-item active" type="button" data-view="daily" aria-current="page"><span class="nav-icon">✳</span><span>Verset du jour</span></button>
       <button class="nav-item" type="button" data-view="advice"><span class="nav-icon">☼</span><span>Conseils</span></button>
       <button class="nav-item" type="button" data-view="journal"><span class="nav-icon">▤</span><span>Carnet</span></button>
     </nav>
-    <script src="./season-data.js" defer></script>
     <script src="./daily-verses.js" defer></script>
-    <script src="./advent-data.js" defer></script>
+    <script src="./daily-content.js" defer></script>
     <script src="./app.js" defer></script>
   </body>
 </html>

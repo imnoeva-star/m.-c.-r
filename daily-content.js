@@ -1,4 +1,4 @@
-window.ADVENT_CONTENT = [
+window.DAILY_REFLECTIONS = [
   {
     title: "Laisser une place à l’espoir",
     reference: "Psaume 27,1",

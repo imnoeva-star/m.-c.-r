@@ -1,22 +1,20 @@
 const STORAGE_KEY = "bulles-daube.v1";
 const INSTALL_DISMISSED_KEY = "petite-bulle.install-dismissed.v1";
-const ADVENT_LENGTH = 27;
+const DAILY_CONTENT_LENGTH = 27;
 const ageBands = ["under13", "teen", "adult", "senior"];
 const moodOptions = ["Paisible", "Chargé", "Reconnaissant", "En réflexion", "Fatigué"];
 const adviceFilters = ["Tout", "Apaiser l’esprit", "Clarté & choix", "Courage", "Gratitude", "Relations"];
 const noteFilters = ["Toutes", ...moodOptions];
 
-if (!Array.isArray(window.ADVENT_CONTENT) || window.ADVENT_CONTENT.length !== ADVENT_LENGTH) {
-  throw new Error("Le contenu de l’Avent doit contenir exactement 27 jours.");
-}
-if (!window.SEASONAL_CONTENT || ["winter", "spring", "summer", "autumn"].some(key => !Array.isArray(window.SEASONAL_CONTENT[key]?.entries))) {
-  throw new Error("Le contenu des saisons est incomplet.");
+if (!Array.isArray(window.DAILY_REFLECTIONS) || window.DAILY_REFLECTIONS.length !== DAILY_CONTENT_LENGTH ||
+  window.DAILY_REFLECTIONS.some(item => !item || ["title", "thought", "advice", "challenge", "question", "share"].some(key => typeof item[key] !== "string" || !item[key].trim()))) {
+  throw new Error("Les réflexions quotidiennes sont incomplètes.");
 }
 if (!Array.isArray(window.DAILY_VERSES) || window.DAILY_VERSES.length !== 365 ||
   window.DAILY_VERSES.some(item => !item || typeof item.reference !== "string" || typeof item.verse !== "string" || !item.verse.trim()) ||
   new Set(window.DAILY_VERSES.map(item => item.verse.normalize("NFC").trim().replace(/\s+/g, " "))).size !== 365 ||
   new Set(window.DAILY_VERSES.map(item => item.reference)).size !== 365) {
-  throw new Error("Le calendrier doit contenir 365 références et textes bibliques distincts.");
+  throw new Error("Les versets quotidiens doivent contenir 365 références et textes bibliques distincts.");
 }
 if (!window.LEAP_DAY_VERSE || typeof window.LEAP_DAY_VERSE.reference !== "string" || typeof window.LEAP_DAY_VERSE.verse !== "string" ||
   !window.LEAP_DAY_VERSE.verse.trim() ||
@@ -25,22 +23,9 @@ if (!window.LEAP_DAY_VERSE || typeof window.LEAP_DAY_VERSE.reference !== "string
   throw new Error("Le verset du 29 février est manquant ou déjà utilisé.");
 }
 
-const adventContent = window.ADVENT_CONTENT;
+const dailyReflections = window.DAILY_REFLECTIONS;
 const dailyVerses = window.DAILY_VERSES;
 const leapDayVerse = window.LEAP_DAY_VERSE;
-const weeks = [
-  { title: "Espérance", className: "week-hope", icon: "☾", start: 0, end: 6 },
-  { title: "Paix", className: "week-peace", icon: "❋", start: 7, end: 13 },
-  { title: "Joie", className: "week-joy", icon: "✿", start: 14, end: 20 },
-  { title: "Lumière & Amour", className: "week-light", icon: "✦", start: 21, end: 26 }
-];
-const adventMeta = {
-  label: "Parole du jour",
-  icon: "✷",
-  headline: "La Parole,",
-  accent: "au cœur de chaque jour.",
-  intro: "Chaque jour, un verset biblique complet pour nourrir ta foi et t’encourager."
-};
 const ageGuidance = {
   under13: "Petit pas du jour : choisis une seule chose simple, et demande de l’aide si tu en as besoin.",
   teen: "Pas besoin de tout régler maintenant. Garde une piste qui te parle et avance à ton rythme.",
@@ -59,7 +44,22 @@ const adviceItems = [
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-const dateInput = $("#preview-date");
+const readVerseButton = $("#read-verse");
+let activeUtterance = null;
+
+$$("img[data-offline-fallback]").forEach(image => {
+  const fallback = image.dataset.offlineFallback;
+  const handleError = () => {
+    if (image.getAttribute("src") === fallback) {
+      console.error("Le logo de l’église n’a pas pu être chargé depuis les fichiers locaux.");
+      return;
+    }
+    console.warn("Le logo principal est indisponible; utilisation de l’icône locale.");
+    image.src = fallback;
+  };
+  image.addEventListener("error", handleError);
+  if (image.complete && !image.naturalWidth) handleError();
+});
 
 function readStoredData() {
   try {
@@ -103,9 +103,7 @@ function readStoredData() {
 
 let appData = readStoredData();
 let selectedMood = appData.preferences.mood || "";
-let activeBubbleButton = null;
-let activeAdventItem = null;
-let isPreviewingDate = false;
+let activeDailyItem = null;
 let offlineReady = false;
 let deferredInstallPrompt = null;
 const installButton = $("#install-app");
@@ -182,12 +180,6 @@ async function requestInstall() {
   }
 }
 
-function toInputDate(date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-dateInput.value = toInputDate(new Date());
-
 function persistData() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
@@ -213,18 +205,6 @@ function localDate(date) {
   return new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short" }).format(date).replace(".", "").toUpperCase();
 }
 
-function selectedDate() {
-  if (!dateInput.value) dateInput.value = toInputDate(new Date());
-  const [year, month, day] = dateInput.value.split("-").map(Number);
-  return new Date(year, month - 1, day, 12);
-}
-
-function adventStartForYear(year) {
-  const start = new Date(year, 10, 27);
-  while (start.getDay() !== 0) start.setDate(start.getDate() + 1);
-  return start;
-}
-
 function dateNumber(date) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
 }
@@ -241,40 +221,6 @@ function getDailyVerse(date) {
   return verse;
 }
 
-function getSeason(date) {
-  const year = date.getFullYear();
-  const adventStart = adventStartForYear(year);
-  const previewStart = new Date(adventStart);
-  previewStart.setDate(previewStart.getDate() - 1);
-  const christmas = new Date(year, 11, 25, 23, 59, 59);
-
-  if (date >= previewStart && date <= christmas) {
-    return { id: "advent", start: adventStart, isPreview: date < adventStart };
-  }
-
-  const month = date.getMonth();
-  const day = date.getDate();
-  if ((month === 11 && day >= 26) || month <= 1) {
-    const start = month === 11 ? new Date(year, 11, 26) : new Date(year - 1, 11, 26);
-    return { id: "winter", start };
-  }
-  if (month >= 2 && month <= 4) return { id: "spring", start: new Date(year, 2, 1) };
-  if (month >= 5 && month <= 7) return { id: "summer", start: new Date(year, 5, 1) };
-  return { id: "autumn", start: new Date(year, 8, 1) };
-}
-
-function dayDate(index, startDate) {
-  const date = new Date(startDate);
-  date.setDate(date.getDate() + index);
-  return date;
-}
-
-function formatWeekRange(startDate, firstIndex, lastIndex) {
-  const first = localDate(dayDate(firstIndex, startDate)).toLocaleLowerCase("fr");
-  const last = localDate(dayDate(lastIndex, startDate)).toLocaleLowerCase("fr");
-  return `${first} — ${last}`;
-}
-
 function renderProfileGreeting() {
   const profile = appData.profile;
   const name = profile ? profile.name.trim() : "";
@@ -284,7 +230,7 @@ function renderProfileGreeting() {
     adult: `BONJOUR ${name} · UN VERSET POUR AUJOURD’HUI`,
     senior: `BONJOUR ${name} · UN VERSET POUR AUJOURD’HUI`
   };
-  $("#season-eyebrow").textContent = profile ? greetings[profile.ageBand] : "UN VERSET POUR AUJOURD’HUI";
+  $("#daily-eyebrow").textContent = profile ? greetings[profile.ageBand] : "UN VERSET POUR AUJOURD’HUI";
   $("#profile-trigger").hidden = false;
   $("#profile-name").textContent = profile ? name : "Mon profil";
   $("#profile-avatar").textContent = profile ? [...name][0].toLocaleUpperCase("fr") : "☺";
@@ -309,7 +255,7 @@ function closeEntryScreen() {
     $("#app-shell").removeAttribute("aria-hidden");
     $(".mobile-nav").removeAttribute("inert");
     $(".mobile-nav").removeAttribute("aria-hidden");
-    $("#advent-title").focus();
+    $("#home-title").focus();
   };
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -323,134 +269,107 @@ function closeEntryScreen() {
 
 let entryScreenTimer = 0;
 
-function renderSeasonalDay(date, season) {
-  const data = window.SEASONAL_CONTENT[season.id];
-  const elapsedDays = dateNumber(date) - dateNumber(season.start);
-  const item = data.entries[((elapsedDays % data.entries.length) + data.entries.length) % data.entries.length];
+function renderDailyContent() {
+  const now = new Date();
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  const yearStart = new Date(date.getFullYear(), 0, 1, 12);
+  const elapsedDays = dateNumber(date) - dateNumber(yearStart);
+  const content = dailyReflections[elapsedDays % dailyReflections.length];
   const dailyVerse = getDailyVerse(date);
-  const card = $("#season-daily-card");
-  card.className = `season-daily-card season-${season.id}`;
-  $("#season-daily-icon").textContent = data.icon;
-  $("#season-daily-kicker").textContent = data.label.toLocaleUpperCase("fr");
-  $("#season-daily-title").textContent = item.title;
-  $("#season-daily-date").textContent = localDate(date);
-  $("#season-daily-thought").textContent = `« ${dailyVerse.verse} »`;
-  $("#season-daily-reference").textContent = `${dailyVerse.reference} · Louis Segond 1910`;
-  $("#season-daily-advice").textContent = item.advice;
-  $("#season-daily-challenge").textContent = item.challenge;
-  $("#season-daily-question").textContent = item.question;
+  activeDailyItem = { ...content, ...dailyVerse };
+
+  $("#daily-date").dateTime = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  $("#daily-date").textContent = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(date);
+  $("#daily-theme").textContent = content.title;
+  $("#daily-verse").textContent = `« ${dailyVerse.verse} »`;
+  $("#daily-reference").textContent = `${dailyVerse.reference} · Louis Segond 1910`;
+  $("#daily-thought").textContent = content.thought;
+  $("#daily-advice").textContent = content.advice;
+  $("#daily-challenge").textContent = content.challenge;
+  $("#daily-question").textContent = content.question;
   $("#age-personalization").textContent = ageGuidance[appData.profile?.ageBand] || ageGuidance.adult;
+  $("#share-status").textContent = "";
 }
 
-function renderAdvent(date, startDate, isPreview) {
-  const root = $("#advent-weeks");
-  const todayNumber = dateNumber(new Date());
-  const selectedNumber = dateNumber(date);
-  root.replaceChildren();
+function updateReadingButton(isReading) {
+  readVerseButton.setAttribute("aria-pressed", String(isReading));
+  $("#read-verse-label").textContent = isReading ? "Arrêter la lecture" : "Écouter le verset";
+  $("#read-verse-icon").textContent = isReading ? "■" : "▶";
+}
 
-  weeks.forEach((week, weekIndex) => {
-    const card = document.createElement("article");
-    card.className = `week-card ${week.className}`;
-    const heading = document.createElement("div");
-    heading.className = "week-heading";
-    heading.innerHTML = `<span class="week-symbol" aria-hidden="true">${week.icon}</span><div><h2>${week.title}</h2><p>${formatWeekRange(startDate, week.start, week.end)}</p></div>`;
-    const days = document.createElement("div");
-    days.className = "week-days";
+function stopVerseReading(announce = false) {
+  const wasReading = activeUtterance !== null;
+  activeUtterance = null;
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  updateReadingButton(false);
+  $("#audio-status").textContent = announce && wasReading ? "Lecture arrêtée." : "";
+}
 
-    for (let index = week.start; index <= week.end; index += 1) {
-      const day = dayDate(index, startDate);
-      const dayNumber = dateNumber(day);
-      const isAvailable = dayNumber <= selectedNumber;
-      const isPast = dayNumber < todayNumber;
-      const isToday = dayNumber === todayNumber;
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = `day-bubble${isAvailable ? " is-open" : ""}${isPast ? " is-past" : ""}${isToday ? " is-today" : ""}`;
-      button.disabled = !isAvailable;
-      const dayStatus = isToday ? ", aujourd’hui" : isPast ? ", jour passé" : "";
-      button.setAttribute("aria-label", `${localDate(day)}${dayStatus}${isAvailable ? ", ouvrir le verset" : ", verset bientôt disponible"}`);
-      button.innerHTML = `<span class="day-number">${day.getDate()}</span><span class="day-name">${["D", "L", "M", "M", "J", "V", "S"][day.getDay()]}</span>`;
-      if (isAvailable) button.addEventListener("click", () => openBubble(index, startDate, week, weekIndex));
-      days.append(button);
+function loadSpeechVoices() {
+  const speech = window.speechSynthesis;
+  const voices = speech.getVoices();
+  if (voices.length) return Promise.resolve(voices);
+
+  return new Promise(resolve => {
+    let timeout = 0;
+    const finish = () => {
+      window.clearTimeout(timeout);
+      speech.removeEventListener("voiceschanged", finish);
+      resolve(speech.getVoices());
+    };
+    speech.addEventListener("voiceschanged", finish, { once: true });
+    timeout = window.setTimeout(finish, 1500);
+  });
+}
+
+async function toggleVerseReading() {
+  if (activeUtterance) {
+    stopVerseReading(true);
+    return;
+  }
+  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+    $("#audio-status").textContent = "La lecture vocale n’est pas prise en charge par ce navigateur.";
+    return;
+  }
+
+  readVerseButton.disabled = true;
+  $("#audio-status").textContent = "Recherche d’une voix française…";
+  try {
+    const voices = await loadSpeechVoices();
+    const voice = voices.find(item => /^fr[-_]?fr$/i.test(item.lang)) ||
+      voices.find(item => /^fr(?:[-_]|$)/i.test(item.lang));
+    if (!voice) {
+      $("#audio-status").textContent = "Aucune voix française n’est disponible. Télécharge une voix française dans les paramètres vocaux de ton appareil pour écouter le verset, même hors connexion.";
+      return;
     }
 
-    card.append(heading, days);
-    root.append(card);
-  });
-
-  if (isPreview) {
-    $("#today-heading").textContent = "Le verset du jour arrive demain";
-    $("#today-copy").textContent = "Tu peux déjà parcourir les versets bibliques de la période.";
-    $("#today-date").textContent = localDate(startDate);
-  } else {
-    const activeIndex = Math.min(ADVENT_LENGTH, Math.max(1, dateNumber(date) - dateNumber(startDate) + 1));
-    $("#today-heading").textContent = appData.profile
-      ? `${appData.profile.name}, ton verset du jour est prêt`
-      : "Ton verset du jour est prêt";
-    $("#today-copy").textContent = `${activeIndex} verset${activeIndex > 1 ? "s" : ""} disponible${activeIndex > 1 ? "s" : ""}. Ouvre un jour pour lire et méditer. ${ageGuidance[appData.profile?.ageBand] || ""}`;
-    $("#today-date").textContent = localDate(date);
+    const utterance = new SpeechSynthesisUtterance(activeDailyItem.verse);
+    utterance.lang = voice.lang || "fr-FR";
+    utterance.voice = voice;
+    utterance.onend = () => {
+      if (activeUtterance !== utterance) return;
+      activeUtterance = null;
+      updateReadingButton(false);
+      $("#audio-status").textContent = "Lecture terminée.";
+    };
+    utterance.onerror = event => {
+      if (activeUtterance !== utterance) return;
+      activeUtterance = null;
+      updateReadingButton(false);
+      console.error("La lecture vocale du verset a échoué.", event.error);
+      $("#audio-status").textContent = "La lecture n’a pas pu démarrer. Vérifie le volume et la disponibilité de la voix française.";
+    };
+    window.speechSynthesis.cancel();
+    activeUtterance = utterance;
+    window.speechSynthesis.speak(utterance);
+    updateReadingButton(true);
+    $("#audio-status").textContent = "Lecture du verset en cours.";
+  } catch (error) {
+    console.error("La lecture vocale du verset a échoué.", error);
+    $("#audio-status").textContent = "La lecture n’a pas pu démarrer sur cet appareil.";
+  } finally {
+    readVerseButton.disabled = false;
   }
-}
-
-function renderSeason() {
-  const date = selectedDate();
-  const season = getSeason(date);
-  const advent = season.id === "advent";
-  const data = advent ? adventMeta : window.SEASONAL_CONTENT[season.id];
-  const stampLabels = { advent: "AVENT", winter: "HIVER", spring: "PRINTEMPS", summer: "ÉTÉ", autumn: "AUTOMNE" };
-  const stamp = $("#season-stamp");
-
-  $(".heading-main").textContent = data.headline;
-  $("#season-heading-accent").textContent = data.accent;
-  $("#season-intro").textContent = data.intro;
-  $("#season-stamp-label").textContent = stampLabels[season.id];
-  $("#season-stamp-year").textContent = date.getFullYear();
-  $("#season-stamp-icon").textContent = data.icon;
-  stamp.setAttribute("aria-label", `${data.label} ${date.getFullYear()}`);
-  stamp.className = `season-stamp season-${season.id}`;
-
-  $$(".nav-item[data-view='advent'] span:nth-child(2)").forEach(label => {
-    label.textContent = advent ? "Versets" : "Verset du jour";
-  });
-  $$(".nav-count").forEach(count => { count.hidden = !advent; });
-
-  $(".today-callout").hidden = !advent;
-  $("#advent-weeks").hidden = !advent;
-  $("#season-daily-card").hidden = advent;
-  if (advent) renderAdvent(date, season.start, season.isPreview);
-  else renderSeasonalDay(date, season);
-}
-
-function openBubble(index, startDate, week, weekIndex) {
-  const date = dayDate(index, startDate);
-  const content = adventContent[index];
-  if (!content) throw new RangeError(`Aucun contenu de l’Avent pour le jour ${index + 1}.`);
-  const dailyVerse = getDailyVerse(date);
-
-  activeAdventItem = { ...content, ...dailyVerse };
-  activeBubbleButton = document.activeElement;
-  $("#bubble-sheet").classList.remove("week-hope", "week-peace", "week-joy", "week-light");
-  $("#bubble-sheet").classList.add(week.className);
-  $("#modal-title").textContent = `Jour ${index + 1} — ${content.title}`;
-  $("#modal-date").textContent = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(date);
-  $("#modal-week-label").textContent = `MÉDITATION BIBLIQUE · ${week.title.toUpperCase()}`;
-  $("#modal-verse").textContent = `« ${dailyVerse.verse} »`;
-  $("#modal-reference").textContent = `${dailyVerse.reference} · Louis Segond 1910`;
-  $("#modal-advice").textContent = content.advice;
-  $("#modal-challenge").textContent = content.challenge;
-  $("#modal-age-guidance").textContent = ageGuidance[appData.profile?.ageBand] || ageGuidance.adult;
-  $("#modal-question").textContent = content.question;
-  $("#modal-share-text").textContent = `« ${dailyVerse.verse} »\n${dailyVerse.reference} · Louis Segond 1910\n\n${content.share}`;
-  $("#share-status").textContent = "";
-  $("#bubble-modal").hidden = false;
-  $("#close-modal").focus();
-}
-
-function closeBubble() {
-  if ($("#bubble-modal").hidden) return;
-  $("#bubble-modal").hidden = true;
-  if (activeBubbleButton && activeBubbleButton.isConnected) activeBubbleButton.focus();
-  activeBubbleButton = null;
 }
 
 function closeProfileEditor() {
@@ -583,7 +502,7 @@ $("#profile-form").addEventListener("submit", event => {
     return;
   }
   renderProfileGreeting();
-  renderSeason();
+  renderDailyContent();
   $("#profile-overlay").hidden = true;
   $("#profile-trigger").focus();
 });
@@ -602,15 +521,15 @@ $("#profile-delete").addEventListener("click", () => {
   appData = { notes: [], preferences: {}, profile: null };
   selectedMood = "";
   renderProfileGreeting();
+  renderDailyContent();
   renderNotes();
   showProfileEditor();
 });
 
-$$(".nav-item[data-view]").forEach(button => button.addEventListener("click", () => setView(button.dataset.view)));
-dateInput.addEventListener("change", () => {
-  isPreviewingDate = true;
-  renderSeason();
-});
+$$(".nav-item[data-view]").forEach(button => button.addEventListener("click", () => {
+  if (button.dataset.view !== "daily") stopVerseReading();
+  setView(button.dataset.view);
+}));
 $("#advice-filters").addEventListener("click", event => {
   const button = event.target.closest("[data-filter]");
   if (!button) return;
@@ -664,10 +583,6 @@ $("#note-filter").addEventListener("change", () => {
   }
   renderNotes();
 });
-$("#close-modal").addEventListener("click", closeBubble);
-$("#bubble-modal").addEventListener("click", event => {
-  if (event.target === $("#bubble-modal")) closeBubble();
-});
 $("#install-dialog-close").addEventListener("click", () => installDialog.close());
 $("#install-dialog-close-icon").addEventListener("click", () => installDialog.close());
 installButton.addEventListener("click", requestInstall);
@@ -693,13 +608,11 @@ if (!isAppInstalled() && !installNoticeWasDismissed()) {
 document.addEventListener("keydown", event => {
   const entryDialog = $("#entry-screen").hidden ? null : $("#entry-screen");
   const profileDialog = $("#profile-overlay").hidden ? null : $(".profile-card", $("#profile-overlay"));
-  const bubbleDialog = $("#bubble-modal").hidden ? null : $("#bubble-sheet");
-  const dialog = entryDialog || profileDialog || bubbleDialog;
+  const dialog = entryDialog || profileDialog;
   if (!dialog) return;
 
   if (event.key === "Escape") {
     if (entryDialog) closeEntryScreen();
-    else if (bubbleDialog) closeBubble();
     else closeProfileEditor();
     return;
   }
@@ -722,16 +635,12 @@ document.addEventListener("keydown", event => {
   }
 });
 $("#write-reflection").addEventListener("click", () => {
-  const prompt = $("#modal-question").textContent;
-  closeBubble();
-  openJournalWithPrompt(prompt);
+  openJournalWithPrompt($("#daily-question").textContent);
 });
-$("#season-write-reflection").addEventListener("click", () => {
-  openJournalWithPrompt($("#season-daily-question").textContent);
-});
+readVerseButton.addEventListener("click", toggleVerseReading);
 $("#share-day").addEventListener("click", async () => {
-  if (!activeAdventItem) return;
-  const shareText = `« ${activeAdventItem.verse} »\n${activeAdventItem.reference} · Louis Segond 1910\n\n${activeAdventItem.share}\n\nMinistère Christ Roi`;
+  if (!activeDailyItem) return;
+  const shareText = `« ${activeDailyItem.verse} »\n${activeDailyItem.reference} · Louis Segond 1910\n\n${activeDailyItem.share}\n\nMinistère Christ Roi`;
   const status = $("#share-status");
 
   if (navigator.share) {
@@ -780,7 +689,7 @@ window.addEventListener("online", loadOptionalFonts);
 window.addEventListener("offline", updateConnectionStatus);
 window.addEventListener("load", loadOptionalFonts, { once: true });
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !isPreviewingDate) refreshToday();
+  if (!document.hidden) renderDailyContent();
 });
 $("#note-filter").value = [...$("#note-filter").options].some(option => option.value === savedNoteFilter) ? savedNoteFilter : "Toutes";
 $$(".filter-chip", $("#advice-filters")).forEach(button => {
@@ -798,14 +707,9 @@ if (selectedMood) {
   }
 }
 $$(".mood-chip").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.mood === selectedMood)));
-setView("advent");
+setView("daily");
 function refreshToday() {
-  if (isPreviewingDate) return;
-  const today = toInputDate(new Date());
-  if (dateInput.value !== today) {
-    dateInput.value = today;
-    renderSeason();
-  }
+  renderDailyContent();
 }
 
 function scheduleMidnightRefresh() {
@@ -818,7 +722,7 @@ function scheduleMidnightRefresh() {
 }
 
 renderProfileGreeting();
-renderSeason();
+renderDailyContent();
 renderAdvice(savedAdviceFilter);
 renderNotes();
 updateConnectionStatus();

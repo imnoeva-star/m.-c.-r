@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ministère Christ Roi</string>
+    <string name="title_activity_main">Ministère Christ Roi</string>
+    <string name="package_name">com.ministerechristroi.app</string>
+    <string name="custom_url_scheme">com.ministerechristroi.app</string>
+</resources>

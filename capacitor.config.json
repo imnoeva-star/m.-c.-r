@@ -1,0 +1,11 @@
+{
+  "appId": "com.ministerechristroi.app",
+  "appName": "Ministère Christ Roi",
+  "webDir": "dist",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_notification",
+      "iconColor": "#98722e"
+    }
+  }
+}

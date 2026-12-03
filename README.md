@@ -1,12 +1,12 @@
 # Ministère Christ Roi
 
-Application web statique en français pour le Ministère Christ Roi. La page d’accueil présente le verset biblique complet du jour (Louis Segond 1910), une explication, un conseil et une piste de réflexion. Les vues Conseils et Carnet restent accessibles. Le profil, les préférences et les notes sont enregistrés dans le stockage local du navigateur.
+Application pour le Ministère Christ Roi : le site reste installable comme PWA et peut aussi être compilé en application Android native avec Capacitor. La page d’accueil présente le verset biblique complet du jour (Louis Segond 1910), une explication, un conseil et une piste de réflexion. Les vues Conseils et Carnet restent accessibles. Le profil, les préférences et les notes sont enregistrés dans le stockage local de l’appareil.
 
 À chaque ouverture, un écran aux couleurs du Ministère Christ Roi présente le logo et écrit « Bonjour » ou « Bonsoir », avec le prénom s’il est enregistré sur cet appareil. Le profil n’est pas demandé automatiquement.
 
 ## Publier l’application sur Render
 
-Le site est en ligne à l’adresse [ministere-christ-roi.onrender.com](https://ministere-christ-roi.onrender.com). Render publie le dossier racine du dépôt GitHub depuis la branche `main`. Avec une source ajoutée par URL publique, les nouveaux commits doivent être déployés depuis le tableau de bord Render (**Manual Deploy → Deploy latest commit**). Pour automatiser les déploiements, connecte le fournisseur GitHub dans Render et crée le Blueprint décrit par `render.yaml`.
+Le site est en ligne à l’adresse [ministere-christ-roi.onrender.com](https://ministere-christ-roi.onrender.com). Le Blueprint `render.yaml` construit le site avec Vite et publie le dossier `dist` depuis la branche `main`. Avec une source ajoutée par URL publique, les nouveaux commits doivent être déployés depuis le tableau de bord Render (**Manual Deploy → Deploy latest commit**). Pour automatiser les déploiements, connecte le fournisseur GitHub dans Render et crée le Blueprint décrit par `render.yaml`.
 
 `file://` n’est pas un mode de publication valide : les service workers nécessitent HTTPS (ou `localhost` pour le développement).
 
@@ -15,6 +15,20 @@ Après le déploiement, ouvrir l’adresse publiée une première fois avec une 
 ## Installer l’application
 
 Une notification **Installer** apparaît depuis le haut de l’écran. Sur Chrome ou Edge, elle ouvre la fenêtre d’installation native lorsqu’elle est proposée. Sur iPhone ou iPad, ouvrir le site dans Safari, toucher **Partager**, puis **Sur l’écran d’accueil**. Sur Android, ouvrir le menu de Chrome puis choisir **Installer l’application** ou **Ajouter à l’écran d’accueil**. La notification affiche aussi ces étapes si le navigateur ne propose pas l’installation native.
+
+## Construire l’application Android
+
+L’application native réutilise l’interface et les contenus hors ligne du site. Le rappel quotidien est une notification locale : il ne nécessite ni serveur ni connexion Internet. Android peut ajuster son heure de livraison en fonction de l’économie d’énergie. L’autorisation de notification n’est demandée qu’au moment où le rappel est activé.
+
+Pour générer le projet Android une première fois, avec Node.js 24 et Android Studio/SDK installés :
+
+```powershell
+npm ci
+npm run cap:sync
+npx cap open android
+```
+
+Dans Android Studio, tester sur un appareil ou émulateur, puis générer un Android App Bundle (`.aab`) signé pour Google Play. L’identifiant `com.ministerechristroi.app` configuré dans `capacitor.config.json` est provisoire : le confirmer avant la première publication. La publication sur Google Play nécessite aussi un compte Play Console et une clé de signature conservée en lieu sûr, jamais dans le dépôt.
 
 ## Mettre à jour une version publiée
 
@@ -28,6 +42,7 @@ Après chaque modification des fichiers de l’application ou des contenus, incr
 - Les polices Google sont facultatives et ne sont chargées que lorsque l’app est en ligne ; leur absence ne bloque aucune vue.
 - Après une première visite en ligne et l’installation du service worker, les pages, les versets, le logo et les fonctions principales restent disponibles sans forfait Internet, tant que le navigateur conserve son cache et ses données locales. Si le logo JPEG ne se charge pas, l’application utilise l’icône PNG locale mise en cache.
 - La lecture du verset utilise la synthèse vocale de l’appareil. Pour écouter hors connexion, une voix française doit être installée sur l’appareil ; selon le système, son téléchargement initial peut nécessiter Internet.
+- Le rappel du matin est disponible dans la version Android native. La version web/PWA ne peut pas garantir une notification quotidienne lorsque le navigateur est fermé.
 
 ## Vérification rapide des scripts
 

@@ -1,5 +1,11 @@
+import { Capacitor } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
+
 const STORAGE_KEY = "bulles-daube.v1";
 const INSTALL_DISMISSED_KEY = "petite-bulle.install-dismissed.v1";
+const MORNING_REMINDER_ID = 8201;
+const MORNING_REMINDER_CHANNEL = "daily-verse";
+const DEFAULT_REMINDER_TIME = "08:00";
 const DAILY_CONTENT_LENGTH = 365;
 const ageBands = ["under13", "teen", "adult", "senior"];
 const moodOptions = ["Paisible", "Chargé", "Reconnaissant", "En réflexion", "Fatigué"];
@@ -112,7 +118,7 @@ const standaloneDisplay = window.matchMedia("(display-mode: standalone)");
 let verseCardBlob = null;
 
 function isAppInstalled() {
-  return standaloneDisplay.matches || window.navigator.standalone === true;
+  return Capacitor.isNativePlatform() || standaloneDisplay.matches || window.navigator.standalone === true;
 }
 
 function updateInstallButton() {
@@ -198,6 +204,162 @@ function savePreference(key, value) {
   if (hadPreviousValue) appData.preferences[key] = previousValue;
   else delete appData.preferences[key];
   return false;
+}
+
+function getMorningReminderTime() {
+  const time = appData.preferences.morningReminderTime;
+  return typeof time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(time)
+    ? time
+    : DEFAULT_REMINDER_TIME;
+}
+
+function saveMorningReminderPreferences(enabled, time) {
+  const previousPreferences = appData.preferences;
+  appData.preferences = {
+    ...previousPreferences,
+    morningReminderEnabled: enabled,
+    morningReminderTime: time
+  };
+  if (persistData()) return true;
+  appData.preferences = previousPreferences;
+  return false;
+}
+
+function showMorningReminderStatus(message) {
+  $("#morning-reminder-status").textContent = message;
+}
+
+function renderMorningReminder() {
+  const enabled = appData.preferences.morningReminderEnabled === true;
+  const toggle = $("#morning-reminder-toggle");
+  toggle.setAttribute("aria-pressed", String(enabled));
+  toggle.replaceChildren(
+    document.createTextNode(enabled ? "Désactiver le rappel" : "Activer le rappel"),
+    document.createTextNode(" ↗")
+  );
+  $("#morning-reminder-time").value = getMorningReminderTime();
+}
+
+async function requestNotificationPermission() {
+  let permission = await LocalNotifications.checkPermissions();
+  if (permission.display !== "granted") {
+    permission = await LocalNotifications.requestPermissions();
+  }
+  return permission.display === "granted";
+}
+
+async function scheduleMorningReminder(time) {
+  const [hour, minute] = time.split(":").map(Number);
+  await LocalNotifications.schedule({
+    notifications: [{
+      id: MORNING_REMINDER_ID,
+      title: "Ministère Christ Roi",
+      body: "Ton verset du jour et sa méditation t’attendent.",
+      schedule: { on: { hour, minute }, allowWhileIdle: true },
+      channelId: MORNING_REMINDER_CHANNEL,
+      isExactNotification: false
+    }]
+  });
+}
+
+async function cancelMorningReminder() {
+  await LocalNotifications.cancel({
+    notifications: [{ id: MORNING_REMINDER_ID }]
+  });
+}
+
+async function initializeMorningReminder() {
+  if (!Capacitor.isNativePlatform()) return;
+
+  $("#morning-reminder").hidden = false;
+  renderMorningReminder();
+  try {
+    if (Capacitor.getPlatform() === "android") {
+      await LocalNotifications.createChannel({
+        id: MORNING_REMINDER_CHANNEL,
+        name: "Rappel du verset du jour",
+        description: "Rappel quotidien de lecture biblique",
+        importance: 3
+      });
+    }
+
+    if (appData.preferences.morningReminderEnabled !== true) return;
+    const permission = await LocalNotifications.checkPermissions();
+    if (permission.display !== "granted") {
+      showMorningReminderStatus("Les notifications sont désactivées. Autorise-les dans les réglages du téléphone pour recevoir ton rappel.");
+      return;
+    }
+    const pending = await LocalNotifications.getPending();
+    if (!pending.notifications.some(notification => notification.id === MORNING_REMINDER_ID)) {
+      await scheduleMorningReminder(getMorningReminderTime());
+    }
+    showMorningReminderStatus(`Ton rappel quotidien est activé pour ${getMorningReminderTime()}. Android peut ajuster l’heure selon l’économie d’énergie.`);
+  } catch (error) {
+    console.error("Le rappel quotidien n’a pas pu être initialisé.", error);
+    showMorningReminderStatus("Le rappel n’a pas pu être préparé. Vérifie les réglages de notification de ton téléphone.");
+  }
+}
+
+async function toggleMorningReminder() {
+  const enabled = appData.preferences.morningReminderEnabled === true;
+  const time = getMorningReminderTime();
+  try {
+    if (enabled) {
+      await cancelMorningReminder();
+      if (!saveMorningReminderPreferences(false, time)) {
+        await scheduleMorningReminder(time);
+        return;
+      }
+      showMorningReminderStatus("Le rappel quotidien est désactivé.");
+    } else {
+      if (!(await requestNotificationPermission())) {
+        showMorningReminderStatus("Les notifications n’ont pas été autorisées. Tu peux les activer dans les réglages du téléphone.");
+        return;
+      }
+      await scheduleMorningReminder(time);
+      if (!saveMorningReminderPreferences(true, time)) {
+        await cancelMorningReminder();
+        return;
+      }
+      showMorningReminderStatus(`Ton rappel quotidien est activé pour ${time}. Android peut ajuster l’heure selon l’économie d’énergie.`);
+    }
+    renderMorningReminder();
+  } catch (error) {
+    console.error("Le réglage du rappel quotidien a échoué.", error);
+    showMorningReminderStatus("Le rappel n’a pas pu être modifié. Vérifie les réglages de notification de ton téléphone.");
+  }
+}
+
+async function saveMorningReminderTime() {
+  const time = $("#morning-reminder-time").value;
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+    showMorningReminderStatus("Choisis une heure valide pour ton rappel.");
+    return;
+  }
+  const enabled = appData.preferences.morningReminderEnabled === true;
+  const previousTime = getMorningReminderTime();
+  try {
+    if (enabled && !(await requestNotificationPermission())) {
+      renderMorningReminder();
+      showMorningReminderStatus("Les notifications ne sont pas autorisées. Active-les dans les réglages du téléphone avant de modifier l’heure.");
+      return;
+    }
+    if (enabled) {
+      await scheduleMorningReminder(time);
+    }
+    if (!saveMorningReminderPreferences(enabled, time)) {
+      if (enabled) await scheduleMorningReminder(previousTime);
+      renderMorningReminder();
+      return;
+    }
+    showMorningReminderStatus(enabled
+      ? `L’heure du rappel a été enregistrée : ${time}. Android peut ajuster l’heure selon l’économie d’énergie.`
+      : `L’heure préférée a été enregistrée : ${time}. Active le rappel pour recevoir une notification.`);
+  } catch (error) {
+    console.error("L’heure du rappel quotidien n’a pas pu être enregistrée.", error);
+    renderMorningReminder();
+    showMorningReminderStatus("L’heure n’a pas pu être enregistrée. Réessaie.");
+  }
 }
 
 function localDate(date) {
@@ -818,6 +980,9 @@ installButton.addEventListener("click", requestInstall);
 profileInstallButton.addEventListener("click", requestInstall);
 $("#install-banner-action").addEventListener("click", requestInstall);
 $("#install-banner-dismiss").addEventListener("click", () => hideInstallBanner(true));
+$("#morning-reminder-toggle").addEventListener("click", toggleMorningReminder);
+$("#morning-reminder-save-time").addEventListener("click", saveMorningReminderTime);
+void initializeMorningReminder();
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   deferredInstallPrompt = event;
@@ -967,7 +1132,9 @@ $("#share-day").addEventListener("click", async () => {
 
 function updateConnectionStatus() {
   const connected = navigator.onLine;
-  $("#connection-label").textContent = connected ? "Connecté" : (offlineReady ? "Hors ligne prêt" : "Hors ligne");
+  $("#connection-label").textContent = connected
+    ? "Connecté"
+    : (offlineReady || Capacitor.isNativePlatform() ? "Hors ligne prêt" : "Hors ligne");
   $("#connection-status").classList.toggle("is-online", connected);
 }
 
@@ -1028,7 +1195,7 @@ $("#entry-greeting").focus();
 entryScreenTimer = window.setTimeout(closeEntryScreen, 3200);
 scheduleMidnightRefresh();
 
-if ("serviceWorker" in navigator) {
+if ("serviceWorker" in navigator && !Capacitor.isNativePlatform()) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js")
       .then(() => navigator.serviceWorker.ready)

@@ -1225,8 +1225,21 @@ scheduleMidnightRefresh();
 
 if ("serviceWorker" in navigator && !Capacitor.isNativePlatform()) {
   window.addEventListener("load", () => {
+    let refreshingForUpdate = false;
+    if (navigator.serviceWorker.controller) {
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (refreshingForUpdate) return;
+        refreshingForUpdate = true;
+        window.location.reload();
+      });
+    }
+
     navigator.serviceWorker.register("./sw.js")
-      .then(() => navigator.serviceWorker.ready)
+      .then(registration => registration.update()
+        .catch(error => {
+          console.warn("La vérification de mise à jour de l’application a échoué.", error);
+        })
+        .then(() => navigator.serviceWorker.ready))
       .then(() => {
         offlineReady = true;
         updateConnectionStatus();

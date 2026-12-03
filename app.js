@@ -195,7 +195,8 @@ function hideInstallBanner(rememberDismissal = false) {
 async function requestInstall() {
   hideInstallBanner();
   if (!deferredInstallPrompt) {
-    showInstallHelp();
+    if (isIosSafari()) showInstallHelp();
+    else $("#install-status").textContent = "L’invite d’installation n’est pas disponible dans ce navigateur pour le moment.";
     return;
   }
 
@@ -207,11 +208,11 @@ async function requestInstall() {
     if (choice.outcome === "accepted") {
       hideInstallBanner(true);
     } else {
-      $("#install-status").textContent = "Tu peux installer Ministère Christ Roi depuis le menu de ton navigateur.";
+      $("#install-status").textContent = "L’installation n’a pas été confirmée.";
     }
   } catch (error) {
     console.error("La fenêtre d’installation ne s’est pas ouverte.", error);
-    showInstallHelp();
+    $("#install-status").textContent = "Le navigateur n’a pas pu ouvrir l’invite d’installation. Réessaie.";
   }
 }
 

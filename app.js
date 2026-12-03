@@ -147,7 +147,7 @@ function installNoticeWasDismissed() {
 }
 
 function showInstallBanner() {
-  if (isAppInstalled() || installNoticeWasDismissed()) return;
+  if (!deferredInstallPrompt || isAppInstalled() || installNoticeWasDismissed()) return;
   installBanner.hidden = false;
   installBanner.classList.add("is-visible");
 }
@@ -998,9 +998,6 @@ window.addEventListener("appinstalled", () => {
   $("#install-status").textContent = "Ministère Christ Roi est installée sur cet appareil.";
 });
 updateInstallButton();
-if (!isAppInstalled() && !installNoticeWasDismissed()) {
-  window.setTimeout(showInstallBanner, 3000);
-}
 document.addEventListener("keydown", event => {
   const entryDialog = $("#entry-screen").hidden ? null : $("#entry-screen");
   const profileDialog = $("#profile-overlay").hidden ? null : $(".profile-card", $("#profile-overlay"));

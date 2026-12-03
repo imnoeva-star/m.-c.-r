@@ -14,7 +14,7 @@ Après le déploiement, ouvrir l’adresse publiée une première fois avec une 
 
 ## Installer l’application
 
-Une notification **Installer** apparaît depuis le haut de l’écran. Sur Chrome ou Edge, elle ouvre la fenêtre d’installation native lorsqu’elle est proposée. Sur iPhone ou iPad, ouvrir le site dans Safari, toucher **Partager**, puis **Sur l’écran d’accueil**. Sur Android, ouvrir le menu de Chrome puis choisir **Installer l’application** ou **Ajouter à l’écran d’accueil**. La notification affiche aussi ces étapes si le navigateur ne propose pas l’installation native.
+Dans un navigateur compatible qui propose l’installation, une bannière **Installer** apparaît en haut de l’écran. Le bouton ouvre directement la confirmation d’installation native du navigateur ; confirme-la pour ajouter l’application à l’écran d’accueil. Sur iPhone ou iPad, ouvrir le site dans Safari, toucher **Partager**, puis **Sur l’écran d’accueil**. Les navigateurs qui ne proposent pas l’invite native affichent les étapes d’installation depuis le bouton d’installation de l’application.
 
 ## Construire l’application Android
 

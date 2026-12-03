@@ -127,22 +127,39 @@ body.is-welcoming { overflow: hidden; }
 .install-icon { font-size: 18px; }
 
 .install-banner {
+  position: fixed;
+  z-index: 1200;
+  top: 0;
+  right: 0;
+  left: 0;
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 16px 0 0;
-  padding: 14px 18px;
+  width: min(680px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) 18px 14px;
   border: 1px solid #e8dfc7;
-  border-radius: 14px;
+  border-top: 0;
+  border-radius: 0 0 14px 14px;
   background: #fffaf0;
+  box-shadow: 0 14px 36px rgb(5 24 44 / 22%);
+  opacity: 0;
+  transform: translateY(-120%);
+  transition: transform .42s cubic-bezier(.2, .8, .2, 1), opacity .3s ease;
+  will-change: transform, opacity;
 }
-.install-banner-icon { color: var(--gold); font-size: 21px; }
+.install-banner.is-visible { opacity: 1; transform: translateY(0); }
+.install-banner[hidden] { display: none; }
+.install-banner-icon { flex: 0 0 40px; border-radius: 10px; object-fit: cover; }
 .install-banner-copy { display: grid; gap: 3px; flex: 1; }
 .install-banner-copy strong { color: var(--blue-deep); font-size: 14px; }
 .install-banner-copy span { color: var(--muted); font-size: 12px; }
 .install-banner-actions { display: flex; align-items: center; gap: 8px; }
 .install-banner-action { padding: 8px 13px; border: 0; border-radius: 8px; background: var(--blue); color: white; cursor: pointer; font-weight: 700; }
 .install-banner-dismiss, .modal-close { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 24px; }
+@media (prefers-reduced-motion: reduce) {
+  .install-banner { transition: none; }
+}
 
 .main-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 52px; padding: 42px 0 72px; }
 .side-rail { position: sticky; top: 24px; align-self: start; min-height: 530px; display: flex; flex-direction: column; }
@@ -366,8 +383,12 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
   .install-app .install-label { display: none; }
   .profile-trigger { width: 34px; min-height: 34px; justify-content: center; padding: 0; }
   #profile-name { display: none; }
-  .install-banner { align-items: flex-start; margin-top: 10px; padding: 12px; }
-  .install-banner-copy span { line-height: 1.5; }
+  .install-banner { align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 12px 12px; }
+  .install-banner-icon { flex-basis: 36px; width: 36px; height: 36px; }
+  .install-banner-copy strong { font-size: 12px; }
+  .install-banner-copy span { font-size: 11px; line-height: 1.4; }
+  .install-banner-action { padding: 8px 10px; font-size: 12px; }
+  .install-banner-actions { gap: 4px; }
   .main-layout { display: block; padding: 28px 0 96px; }
   .side-rail { display: none; }
   .welcome-row { align-items: flex-start; gap: 12px; padding: 4px 0 20px; }

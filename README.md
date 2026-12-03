@@ -14,7 +14,7 @@ Après le déploiement, ouvrir l’adresse publiée une première fois avec une 
 
 ## Installer l’application
 
-Dans un navigateur compatible qui propose l’installation, une bannière **Installer** apparaît en haut de l’écran. Le bouton ouvre directement la confirmation d’installation native du navigateur ; confirme-la pour ajouter l’application à l’écran d’accueil. Sur iPhone ou iPad, ouvrir le site dans Safari, toucher **Partager**, puis **Sur l’écran d’accueil**. Les navigateurs qui ne proposent pas l’invite native affichent les étapes d’installation depuis le bouton d’installation de l’application.
+Après l’écran d’accueil, une bannière descend du haut de l’écran dans les navigateurs compatibles. **Installer** ouvre la confirmation native du navigateur ; confirme-la pour ajouter l’application. Sur iPhone ou iPad, Safari affiche les étapes **Partager → Sur l’écran d’accueil**. Fermer la bannière mémorise ce choix sur l’appareil. Le bouton d’installation dans l’en-tête reste disponible pour consulter les instructions manuelles dans les autres navigateurs.
 
 ## Construire l’application Android
 

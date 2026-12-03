@@ -4,7 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 
 const STORAGE_KEY = "bulles-daube.v1";
-const INSTALL_DISMISSED_KEY = "ministere-christ-roi.install-dismissed.v2";
+const INSTALL_DISMISSED_KEY = "ministere-christ-roi.install-dismissed.v3";
 const MORNING_REMINDER_ID = 8201;
 const MORNING_REMINDER_CHANNEL = "daily-verse";
 const DEFAULT_REMINDER_TIME = "08:00";
@@ -111,6 +111,7 @@ let activeDailyItem = null;
 let activeMeditationQuestion = "";
 let offlineReady = false;
 let deferredInstallPrompt = null;
+let installBannerTimer = 0;
 const installButton = $("#install-app");
 const profileInstallButton = $("#profile-install");
 const installDialog = $("#install-dialog");
@@ -146,13 +147,38 @@ function installNoticeWasDismissed() {
   }
 }
 
+function isIosSafari() {
+  const userAgent = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/i.test(userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return isIOS && /Safari/i.test(userAgent) && !/(CriOS|FxiOS|EdgiOS|OPiOS)/i.test(userAgent);
+}
+
 function showInstallBanner() {
-  if (!deferredInstallPrompt || isAppInstalled() || installNoticeWasDismissed()) return;
+  installBannerTimer = 0;
+  const iosSafari = isIosSafari();
+  if ((!deferredInstallPrompt && !iosSafari) || isAppInstalled() || installNoticeWasDismissed()) return;
+  $("#install-banner-title").textContent = iosSafari ? "Ajouter à l’écran d’accueil" : "Installer l’application";
+  $("#install-banner-instructions").textContent = iosSafari
+    ? "Dans Safari : Partager → Sur l’écran d’accueil."
+    : "Ajoute Ministère Christ Roi à ton écran d’accueil.";
+  $("#install-banner-action").hidden = iosSafari;
   installBanner.hidden = false;
-  installBanner.classList.add("is-visible");
+  window.requestAnimationFrame(() => {
+    if (!installBanner.hidden) installBanner.classList.add("is-visible");
+  });
+}
+
+function scheduleInstallBanner() {
+  window.clearTimeout(installBannerTimer);
+  if ((!deferredInstallPrompt && !isIosSafari()) || isAppInstalled() || installNoticeWasDismissed() ||
+    !$("#entry-screen").hidden) return;
+  installBannerTimer = window.setTimeout(showInstallBanner, 1500);
 }
 
 function hideInstallBanner(rememberDismissal = false) {
+  window.clearTimeout(installBannerTimer);
+  installBannerTimer = 0;
   if (rememberDismissal) {
     try {
       localStorage.setItem(INSTALL_DISMISSED_KEY, "true");
@@ -163,7 +189,7 @@ function hideInstallBanner(rememberDismissal = false) {
   installBanner.classList.remove("is-visible");
   window.setTimeout(() => {
     if (!installBanner.classList.contains("is-visible")) installBanner.hidden = true;
-  }, 350);
+  }, 450);
 }
 
 async function requestInstall() {
@@ -178,7 +204,9 @@ async function requestInstall() {
   try {
     await promptEvent.prompt();
     const choice = await promptEvent.userChoice;
-    if (choice.outcome === "dismissed") {
+    if (choice.outcome === "accepted") {
+      hideInstallBanner(true);
+    } else {
       $("#install-status").textContent = "Tu peux installer Ministère Christ Roi depuis le menu de ton navigateur.";
     }
   } catch (error) {
@@ -448,6 +476,7 @@ function closeEntryScreen() {
     $(".mobile-nav").removeAttribute("inert");
     $(".mobile-nav").removeAttribute("aria-hidden");
     $("#home-title").focus();
+    scheduleInstallBanner();
   };
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -988,13 +1017,13 @@ void initializeMorningReminder();
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   deferredInstallPrompt = event;
-  showInstallBanner();
+  scheduleInstallBanner();
 });
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
   installButton.hidden = true;
   profileInstallButton.hidden = true;
-  hideInstallBanner();
+  hideInstallBanner(true);
   $("#install-status").textContent = "Ministère Christ Roi est installée sur cet appareil.";
 });
 updateInstallButton();

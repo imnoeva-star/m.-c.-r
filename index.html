@@ -38,18 +38,6 @@
         </div>
       </header>
 
-      <aside class="install-banner" id="install-banner" role="region" aria-label="Installer Ministère Christ Roi" aria-live="polite" aria-atomic="true" hidden>
-        <span class="install-banner-icon" aria-hidden="true">✦</span>
-        <div class="install-banner-copy">
-          <strong>Ministère Christ Roi, partout avec toi</strong>
-          <span>Appuie sur Installer pour lancer l’installation dans ton navigateur.</span>
-        </div>
-        <div class="install-banner-actions">
-          <button class="install-banner-action" id="install-banner-action" type="button">Installer</button>
-          <button class="install-banner-dismiss" id="install-banner-dismiss" type="button" aria-label="Plus tard" title="Plus tard">×</button>
-        </div>
-      </aside>
-
       <main class="main-layout">
         <aside class="side-rail">
           <p class="rail-label">ESPACE DE FOI</p>
@@ -174,6 +162,18 @@
         </section>
       </main>
     </div>
+
+    <aside class="install-banner" id="install-banner" role="region" aria-label="Installer Ministère Christ Roi" aria-live="polite" aria-atomic="true" hidden>
+      <img class="install-banner-icon" src="./icon-192.png" width="40" height="40" alt="">
+      <div class="install-banner-copy">
+        <strong id="install-banner-title">Installer l’application</strong>
+        <span id="install-banner-instructions">Ajoute Ministère Christ Roi à ton écran d’accueil.</span>
+      </div>
+      <div class="install-banner-actions">
+        <button class="install-banner-action" id="install-banner-action" type="button">Installer</button>
+        <button class="install-banner-dismiss" id="install-banner-dismiss" type="button" aria-label="Fermer la bannière d’installation" title="Fermer">×</button>
+      </div>
+    </aside>
 
     <div class="profile-overlay" id="profile-overlay" hidden>
       <section class="profile-card" role="dialog" aria-modal="true" aria-labelledby="profile-title">

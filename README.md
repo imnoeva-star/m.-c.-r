@@ -23,7 +23,8 @@ Après chaque modification des fichiers de l’application ou des contenus, incr
 ## Données et fonctionnement hors ligne
 
 - Les notes, le profil et les préférences restent dans le stockage local de ce navigateur et de cet appareil. Ils ne sont ni synchronisés ni sauvegardés automatiquement ; effacer les données du navigateur les supprime.
-- L’application contient 365 versets distincts de la Louis Segond 1910, un par jour, plus un verset dédié au 29 février. Les explications, conseils et pistes de réflexion s’appuient sur 27 thèmes qui tournent tout au long de l’année. Le texte de la traduction est dans le domaine public. Source des données : [free-bible-translations](https://github.com/dfoerder/free-bible-translations), dossier `fra/lsg1910`.
+- L’application contient 365 versets distincts de la Louis Segond 1910, chacun associé à sa propre explication et à son conseil, plus un contenu dédié au 29 février. Le texte de la traduction est dans le domaine public. Source des données : [free-bible-translations](https://github.com/dfoerder/free-bible-translations), dossier `fra/lsg1910`.
+- Depuis la page du verset, **Créer une carte** produit une image PNG partageable avec le logo de l’église. La carte est générée sur l’appareil, sans service externe.
 - Les polices Google sont facultatives et ne sont chargées que lorsque l’app est en ligne ; leur absence ne bloque aucune vue.
 - Après une première visite en ligne et l’installation du service worker, les pages, les versets, le logo et les fonctions principales restent disponibles sans forfait Internet, tant que le navigateur conserve son cache et ses données locales. Si le logo JPEG ne se charge pas, l’application utilise l’icône PNG locale mise en cache.
 - La lecture du verset utilise la synthèse vocale de l’appareil. Pour écouter hors connexion, une voix française doit être installée sur l’appareil ; selon le système, son téléchargement initial peut nécessiter Internet.

@@ -1,15 +1,11 @@
 const STORAGE_KEY = "bulles-daube.v1";
 const INSTALL_DISMISSED_KEY = "petite-bulle.install-dismissed.v1";
-const DAILY_CONTENT_LENGTH = 27;
+const DAILY_CONTENT_LENGTH = 365;
 const ageBands = ["under13", "teen", "adult", "senior"];
 const moodOptions = ["Paisible", "Chargé", "Reconnaissant", "En réflexion", "Fatigué"];
 const adviceFilters = ["Tout", "Apaiser l’esprit", "Clarté & choix", "Courage", "Gratitude", "Relations"];
 const noteFilters = ["Toutes", ...moodOptions];
 
-if (!Array.isArray(window.DAILY_REFLECTIONS) || window.DAILY_REFLECTIONS.length !== DAILY_CONTENT_LENGTH ||
-  window.DAILY_REFLECTIONS.some(item => !item || ["title", "thought", "advice", "challenge", "question", "share"].some(key => typeof item[key] !== "string" || !item[key].trim()))) {
-  throw new Error("Les réflexions quotidiennes sont incomplètes.");
-}
 if (!Array.isArray(window.DAILY_VERSES) || window.DAILY_VERSES.length !== 365 ||
   window.DAILY_VERSES.some(item => !item || typeof item.reference !== "string" || typeof item.verse !== "string" || !item.verse.trim()) ||
   new Set(window.DAILY_VERSES.map(item => item.verse.normalize("NFC").trim().replace(/\s+/g, " "))).size !== 365 ||
@@ -22,10 +18,23 @@ if (!window.LEAP_DAY_VERSE || typeof window.LEAP_DAY_VERSE.reference !== "string
     item.verse.normalize("NFC").trim().replace(/\s+/g, " ") === window.LEAP_DAY_VERSE.verse.normalize("NFC").trim().replace(/\s+/g, " "))) {
   throw new Error("Le verset du 29 février est manquant ou déjà utilisé.");
 }
+if (!Array.isArray(window.DAILY_REFLECTIONS) || window.DAILY_REFLECTIONS.length !== DAILY_CONTENT_LENGTH ||
+  window.DAILY_REFLECTIONS.some((item, index) => !item ||
+    item.reference !== window.DAILY_VERSES[index].reference ||
+    ["title", "thought", "advice"].some(key => typeof item[key] !== "string" || !item[key].trim()))) {
+  throw new Error("Les méditations quotidiennes doivent correspondre, dans le même ordre, aux 365 versets.");
+}
+if (!window.LEAP_DAY_REFLECTION ||
+  window.LEAP_DAY_REFLECTION.reference !== window.LEAP_DAY_VERSE.reference ||
+  ["title", "thought", "advice"].some(key =>
+    typeof window.LEAP_DAY_REFLECTION[key] !== "string" || !window.LEAP_DAY_REFLECTION[key].trim())) {
+  throw new Error("La méditation du 29 février est manquante ou ne correspond pas à son verset.");
+}
 
 const dailyReflections = window.DAILY_REFLECTIONS;
 const dailyVerses = window.DAILY_VERSES;
 const leapDayVerse = window.LEAP_DAY_VERSE;
+const leapDayReflection = window.LEAP_DAY_REFLECTION;
 const ageGuidance = {
   under13: "Petit pas du jour : choisis une seule chose simple, et demande de l’aide si tu en as besoin.",
   teen: "Pas besoin de tout régler maintenant. Garde une piste qui te parle et avance à ton rythme.",
@@ -97,8 +106,10 @@ let deferredInstallPrompt = null;
 const installButton = $("#install-app");
 const profileInstallButton = $("#profile-install");
 const installDialog = $("#install-dialog");
+const verseCardDialog = $("#verse-card-dialog");
 const installBanner = $("#install-banner");
 const standaloneDisplay = window.matchMedia("(display-mode: standalone)");
+let verseCardBlob = null;
 
 function isAppInstalled() {
   return standaloneDisplay.matches || window.navigator.standalone === true;
@@ -209,6 +220,20 @@ function getDailyVerse(date) {
   return verse;
 }
 
+function getDailyReflection(verse) {
+  const reflection = verse.reference === leapDayVerse.reference
+    ? leapDayReflection
+    : dailyReflections[dailyVerses.indexOf(verse)];
+  if (!reflection) throw new RangeError(`Aucune méditation pour le verset ${verse.reference}.`);
+  return {
+    ...reflection,
+    challenge: reflection.challenge || `Mets en pratique le conseil du jour : ${reflection.advice}`,
+    question: reflection.question || `Qu’est-ce que « ${reflection.title} » t’invite à vivre aujourd’hui ?`,
+    share: reflection.share || reflection.thought,
+    hasMatchingReflection: true
+  };
+}
+
 function renderProfileGreeting() {
   const profile = appData.profile;
   const name = profile ? profile.name.trim() : "";
@@ -275,14 +300,13 @@ let entryScreenTimer = 0;
 function renderDailyContent() {
   const now = new Date();
   const date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
-  const yearStart = new Date(date.getFullYear(), 0, 1, 12);
-  const elapsedDays = dateNumber(date) - dateNumber(yearStart);
-  const content = dailyReflections[elapsedDays % dailyReflections.length];
   const dailyVerse = getDailyVerse(date);
+  const content = getDailyReflection(dailyVerse);
   activeDailyItem = { ...content, ...dailyVerse };
 
   $("#daily-date").dateTime = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   $("#daily-date").textContent = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(date);
+  $("#daily-kicker").textContent = content.hasMatchingReflection ? "LA PENSÉE DU JOUR" : "PISTE DE LECTURE";
   $("#daily-theme").textContent = content.title;
   $("#daily-verse").textContent = `« ${dailyVerse.verse} »`;
   $("#daily-reference").textContent = `${dailyVerse.reference} · Louis Segond 1910`;
@@ -292,6 +316,172 @@ function renderDailyContent() {
   $("#daily-question").textContent = content.question;
   $("#age-personalization").textContent = ageGuidance[appData.profile?.ageBand] || ageGuidance.adult;
   $("#share-status").textContent = "";
+}
+
+function wrapCanvasText(context, text, maxWidth) {
+  const lines = [];
+  let line = "";
+  for (const word of text.trim().split(/\s+/)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (line && context.measureText(candidate).width > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = candidate;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawRoundedRect(context, x, y, width, height, radius) {
+  context.beginPath();
+  context.moveTo(x + radius, y);
+  context.arcTo(x + width, y, x + width, y + height, radius);
+  context.arcTo(x + width, y + height, x, y + height, radius);
+  context.arcTo(x, y + height, x, y, radius);
+  context.arcTo(x, y, x + width, y, radius);
+  context.closePath();
+}
+
+function drawVerseCard(item, logo) {
+  const canvas = $("#verse-card-canvas");
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Le navigateur ne permet pas de créer une image.");
+  canvas.setAttribute("aria-label", `${item.reference}. ${item.verse} Pensée du jour : ${item.thought}`);
+
+  const { width, height } = canvas;
+  const background = context.createLinearGradient(0, 0, width, height);
+  background.addColorStop(0, "#10263d");
+  background.addColorStop(1, "#294d67");
+  context.fillStyle = background;
+  context.fillRect(0, 0, width, height);
+
+  context.strokeStyle = "rgb(211 177 111 / 22%)";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.arc(540, 675, 580, 0, Math.PI * 2);
+  context.stroke();
+  context.beginPath();
+  context.arc(540, 675, 620, 0, Math.PI * 2);
+  context.stroke();
+
+  drawRoundedRect(context, 42, 42, 996, 1266, 34);
+  context.fillStyle = "#fffdf8";
+  context.fill();
+  context.strokeStyle = "#d8c49b";
+  context.lineWidth = 2;
+  context.stroke();
+
+  context.save();
+  context.beginPath();
+  context.arc(540, 166, 62, 0, Math.PI * 2);
+  context.clip();
+  const logoScale = Math.max(124 / logo.naturalWidth, 124 / logo.naturalHeight);
+  const logoWidth = logo.naturalWidth * logoScale;
+  const logoHeight = logo.naturalHeight * logoScale;
+  context.drawImage(logo, 540 - logoWidth / 2, 166 - logoHeight / 2, logoWidth, logoHeight);
+  context.restore();
+
+  context.textAlign = "center";
+  context.fillStyle = "#17334d";
+  context.font = "700 24px Arial, sans-serif";
+  context.fillText("MINISTÈRE CHRIST ROI", 540, 264);
+  context.fillStyle = "#98722e";
+  context.font = "500 16px Arial, sans-serif";
+  context.letterSpacing = "3px";
+  context.fillText("LA PAROLE AU CŒUR DE CHAQUE JOUR", 540, 300);
+  context.letterSpacing = "0px";
+
+  context.strokeStyle = "#e7dcc7";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(170, 335);
+  context.lineTo(910, 335);
+  context.stroke();
+
+  context.fillStyle = "#98722e";
+  context.font = "700 17px Arial, sans-serif";
+  context.fillText($("#daily-date").textContent.toLocaleUpperCase("fr"), 540, 385);
+  context.fillStyle = "#778697";
+  context.font = "700 15px Arial, sans-serif";
+  context.fillText("LE VERSET DU JOUR", 540, 446);
+
+  let fontSize = 50;
+  let verseLines = [];
+  let lineHeight = 0;
+  do {
+    context.font = `500 ${fontSize}px Georgia, serif`;
+    verseLines = wrapCanvasText(context, `« ${item.verse} »`, 800);
+    lineHeight = fontSize * 1.28;
+    if (verseLines.length * lineHeight <= 380 || fontSize <= 28) break;
+    fontSize -= 2;
+  } while (fontSize >= 28);
+
+  context.fillStyle = "#17334d";
+  context.font = `500 ${fontSize}px Georgia, serif`;
+  verseLines.forEach((line, index) => {
+    context.fillText(line, 540, 510 + index * lineHeight);
+  });
+  const referenceY = 510 + verseLines.length * lineHeight + 34;
+  context.fillStyle = "#98722e";
+  context.font = "700 18px Arial, sans-serif";
+  context.fillText(`${item.reference} · LOUIS SEGOND 1910`, 540, referenceY);
+
+  const reflectionDividerY = Math.min(1000, Math.max(860, referenceY + 70));
+  context.strokeStyle = "#e7dcc7";
+  context.beginPath();
+  context.moveTo(170, reflectionDividerY);
+  context.lineTo(910, reflectionDividerY);
+  context.stroke();
+  context.fillStyle = "#778697";
+  context.font = "700 14px Arial, sans-serif";
+  context.fillText("UNE PENSÉE POUR AUJOURD’HUI", 540, reflectionDividerY + 52);
+
+  let titleSize = 30;
+  let titleLines = [];
+  do {
+    context.font = `500 ${titleSize}px Georgia, serif`;
+    titleLines = wrapCanvasText(context, item.title, 790);
+    if (titleLines.length <= 2 || titleSize <= 22) break;
+    titleSize -= 2;
+  } while (titleSize >= 22);
+  context.fillStyle = "#17334d";
+  context.font = `500 ${titleSize}px Georgia, serif`;
+  const titleY = reflectionDividerY + 100;
+  titleLines.slice(0, 2).forEach((line, index) => {
+    context.fillText(line, 540, titleY + index * 38);
+  });
+
+  const thoughtY = titleY + Math.min(titleLines.length, 2) * 38 + 22;
+  let thoughtSize = 20;
+  let thoughtLines = [];
+  let thoughtLineHeight = 0;
+  do {
+    context.font = `400 ${thoughtSize}px Arial, sans-serif`;
+    thoughtLines = wrapCanvasText(context, item.thought, 800);
+    thoughtLineHeight = thoughtSize * 1.4;
+    if (thoughtLines.length * thoughtLineHeight <= 1250 - thoughtY || thoughtSize <= 16) break;
+    thoughtSize -= 1;
+  } while (thoughtSize >= 16);
+  context.fillStyle = "#536478";
+  context.font = `400 ${thoughtSize}px Arial, sans-serif`;
+  thoughtLines.forEach((line, index) => {
+    context.fillText(line, 540, thoughtY + index * thoughtLineHeight);
+  });
+
+  context.fillStyle = "#98722e";
+  context.font = "700 14px Arial, sans-serif";
+  context.fillText("MINISTÈRE CHRIST ROI", 540, 1280);
+}
+
+function createVerseCardBlob() {
+  return new Promise((resolve, reject) => {
+    $("#verse-card-canvas").toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error("La carte n’a pas pu être convertie en image."));
+    }, "image/png");
+  });
 }
 
 function updateReadingButton(isReading) {
@@ -677,6 +867,73 @@ $("#write-reflection").addEventListener("click", () => {
   openJournalWithPrompt($("#daily-question").textContent);
 });
 readVerseButton.addEventListener("click", toggleVerseReading);
+$("#create-verse-card").addEventListener("click", async () => {
+  if (!activeDailyItem) return;
+  verseCardDialog.showModal();
+  verseCardBlob = null;
+  $("#share-verse-card").hidden = true;
+  $("#verse-card-status").textContent = "Préparation de ta carte…";
+  try {
+    const logo = $(".brand-logo");
+    if (typeof logo.decode === "function") await logo.decode();
+    if (!logo.naturalWidth) throw new Error("Le logo de l’église n’est pas disponible.");
+    drawVerseCard(activeDailyItem, logo);
+    verseCardBlob = await createVerseCardBlob();
+  } catch (error) {
+    console.error("La carte du verset n’a pas pu être créée.", error);
+    $("#verse-card-status").textContent = "La carte n’a pas pu être créée. Vérifie que le logo est chargé, puis réessaie.";
+    return;
+  }
+
+  const fileName = `carte-mcr-${$("#daily-date").dateTime}.png`;
+  try {
+    const file = new File([verseCardBlob], fileName, { type: "image/png" });
+    $("#share-verse-card").hidden = typeof navigator.share !== "function" ||
+      typeof navigator.canShare !== "function" ||
+      !navigator.canShare({ files: [file] });
+  } catch (error) {
+    console.warn("Le partage direct de l’image n’est pas disponible.", error);
+    $("#share-verse-card").hidden = true;
+  }
+  $("#verse-card-status").textContent = $("#share-verse-card").hidden
+    ? "Ta carte est prête à être téléchargée et partagée."
+    : "Ta carte est prête. Tu peux la télécharger ou la partager.";
+});
+$("#verse-card-close").addEventListener("click", () => verseCardDialog.close());
+$("#download-verse-card").addEventListener("click", () => {
+  if (!verseCardBlob) {
+    $("#verse-card-status").textContent = "La carte n’est pas encore prête. Réessaie dans un instant.";
+    return;
+  }
+  try {
+    const url = URL.createObjectURL(verseCardBlob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `carte-mcr-${$("#daily-date").dateTime}.png`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    $("#verse-card-status").textContent = "La carte a été téléchargée sur ton appareil.";
+  } catch (error) {
+    console.error("Le téléchargement de la carte a échoué.", error);
+    $("#verse-card-status").textContent = "Le téléchargement n’a pas fonctionné. Réessaie depuis ton navigateur.";
+  }
+});
+$("#share-verse-card").addEventListener("click", async () => {
+  if (!verseCardBlob || typeof navigator.share !== "function") return;
+  try {
+    const file = new File([verseCardBlob], `carte-mcr-${$("#daily-date").dateTime}.png`, { type: "image/png" });
+    await navigator.share({
+      files: [file],
+      title: "Verset du jour — Ministère Christ Roi",
+      text: activeDailyItem ? `${activeDailyItem.reference} · Ministère Christ Roi` : "Ministère Christ Roi"
+    });
+    $("#verse-card-status").textContent = "Ta carte a été partagée.";
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    console.error("Le partage de la carte a échoué.", error);
+    $("#verse-card-status").textContent = "Le partage n’a pas fonctionné. Tu peux télécharger l’image à la place.";
+  }
+});
 $("#share-day").addEventListener("click", async () => {
   if (!activeDailyItem) return;
   const shareText = `« ${activeDailyItem.verse} »\n${activeDailyItem.reference} · Louis Segond 1910\n\n${activeDailyItem.share}\n\nMinistère Christ Roi`;

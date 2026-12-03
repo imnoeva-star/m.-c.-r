@@ -4,7 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 
 const STORAGE_KEY = "bulles-daube.v1";
-const INSTALL_DISMISSED_KEY = "petite-bulle.install-dismissed.v1";
+const INSTALL_DISMISSED_KEY = "ministere-christ-roi.install-dismissed.v2";
 const MORNING_REMINDER_ID = 8201;
 const MORNING_REMINDER_CHANNEL = "daily-verse";
 const DEFAULT_REMINDER_TIME = "08:00";

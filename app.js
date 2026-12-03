@@ -47,20 +47,6 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const readVerseButton = $("#read-verse");
 let activeUtterance = null;
 
-$$("img[data-offline-fallback]").forEach(image => {
-  const fallback = image.dataset.offlineFallback;
-  const handleError = () => {
-    if (image.getAttribute("src") === fallback) {
-      console.error("Le logo de l’église n’a pas pu être chargé depuis les fichiers locaux.");
-      return;
-    }
-    console.warn("Le logo principal est indisponible; utilisation de l’icône locale.");
-    image.src = fallback;
-  };
-  image.addEventListener("error", handleError);
-  if (image.complete && !image.naturalWidth) handleError();
-});
-
 function readStoredData() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
@@ -79,6 +65,7 @@ function readStoredData() {
         typeof note.id === "string" &&
         typeof note.text === "string" &&
         Number.isFinite(note.createdAt) &&
+        (note.context === undefined || typeof note.context === "string") &&
         (note.mood === "" || moodOptions.includes(note.mood)))
       : [];
     if (Array.isArray(saved.notes) && notes.length !== saved.notes.length) {
@@ -104,6 +91,7 @@ function readStoredData() {
 let appData = readStoredData();
 let selectedMood = appData.preferences.mood || "";
 let activeDailyItem = null;
+let activeMeditationQuestion = "";
 let offlineReady = false;
 let deferredInstallPrompt = null;
 const installButton = $("#install-app");
@@ -236,6 +224,21 @@ function renderProfileGreeting() {
   $("#profile-avatar").textContent = profile ? [...name][0].toLocaleUpperCase("fr") : "☺";
   $("#profile-trigger").setAttribute("aria-label", profile ? `Modifier le profil de ${name}` : "Créer mon profil");
   document.body.dataset.ageBand = profile ? profile.ageBand : "";
+}
+
+function updateEntryGreeting() {
+  const entryGreeting = $("#entry-greeting");
+  const greeting = `${greetingForHour(new Date().getHours())}${appData.profile ? `, ${appData.profile.name}` : ""}`;
+  entryGreeting.setAttribute("aria-label", greeting);
+  const greetingLetters = document.createDocumentFragment();
+  [...greeting].forEach((letter, index) => {
+    const character = document.createElement("span");
+    character.setAttribute("aria-hidden", "true");
+    character.textContent = letter === " " ? "\u00a0" : letter;
+    character.style.setProperty("--letter-index", index);
+    greetingLetters.append(character);
+  });
+  entryGreeting.replaceChildren(greetingLetters);
 }
 
 function greetingForHour(hour) {
@@ -423,7 +426,8 @@ function renderNotes() {
   const search = $("#note-search").value.trim().toLocaleLowerCase("fr");
   const filter = $("#note-filter").value;
   const notes = appData.notes
-    .filter(note => (filter === "Toutes" || note.mood === filter) && note.text.toLocaleLowerCase("fr").includes(search))
+    .filter(note => (filter === "Toutes" || note.mood === filter) &&
+      `${note.text} ${note.context || ""}`.toLocaleLowerCase("fr").includes(search))
     .sort((a, b) => b.createdAt - a.createdAt);
   list.replaceChildren();
   $("#note-count").textContent = appData.notes.length ? `${appData.notes.length} note${appData.notes.length > 1 ? "s" : ""} gardée${appData.notes.length > 1 ? "s" : ""} sur cet appareil` : "Ton carnet est à toi, et à toi seul.";
@@ -464,7 +468,18 @@ function renderNotes() {
     const text = document.createElement("p");
     text.textContent = note.text;
     meta.append(mood, date, remove);
-    card.append(meta, text);
+    card.append(meta);
+    if (note.context) {
+      const context = document.createElement("div");
+      context.className = "note-context";
+      const label = document.createElement("span");
+      label.textContent = "Question de méditation";
+      const question = document.createElement("p");
+      question.textContent = note.context;
+      context.append(label, question);
+      card.append(context);
+    }
+    card.append(text);
     list.append(card);
   });
 }
@@ -483,10 +498,25 @@ function showProfileEditor() {
 }
 
 function openJournalWithPrompt(prompt) {
-  const textarea = $("#note-text");
-  textarea.value = textarea.value.trim() ? `${textarea.value.trim()}\n\n${prompt}\n\n` : `${prompt}\n\n`;
+  showMeditationPrompt(prompt);
   setView("journal");
-  textarea.focus();
+  $("#note-text").value = "";
+  $("#note-text").focus();
+}
+
+function showMeditationPrompt(prompt) {
+  activeMeditationQuestion = prompt.trim();
+  $("#meditation-prompt-text").textContent = activeMeditationQuestion;
+  $("#meditation-prompt").hidden = !activeMeditationQuestion;
+  if (activeMeditationQuestion) $("#note-text").setAttribute("aria-describedby", "meditation-prompt-text");
+  else $("#note-text").removeAttribute("aria-describedby");
+}
+
+function clearMeditationPrompt() {
+  activeMeditationQuestion = "";
+  $("#meditation-prompt-text").textContent = "";
+  $("#meditation-prompt").hidden = true;
+  $("#note-text").removeAttribute("aria-describedby");
 }
 
 $("#profile-form").addEventListener("submit", event => {
@@ -528,6 +558,7 @@ $("#profile-delete").addEventListener("click", () => {
 
 $$(".nav-item[data-view]").forEach(button => button.addEventListener("click", () => {
   if (button.dataset.view !== "daily") stopVerseReading();
+  if (button.dataset.view === "journal") clearMeditationPrompt();
   setView(button.dataset.view);
 }));
 $("#advice-filters").addEventListener("click", event => {
@@ -565,15 +596,23 @@ $("#save-note").addEventListener("click", () => {
     $("#note-text").focus();
     return;
   }
-  const note = { id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`, mood: selectedMood, text, createdAt: Date.now() };
+  const note = {
+    id: crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
+    mood: selectedMood,
+    text,
+    createdAt: Date.now(),
+    ...(activeMeditationQuestion ? { context: activeMeditationQuestion } : {})
+  };
   appData.notes.push(note);
   if (!persistData()) {
     appData.notes.pop();
     return;
   }
   $("#note-text").value = "";
+  clearMeditationPrompt();
   renderNotes();
 });
+$("#meditation-prompt-dismiss").addEventListener("click", clearMeditationPrompt);
 $("#note-search").addEventListener("input", renderNotes);
 $("#note-filter").addEventListener("change", () => {
   const previousFilter = appData.preferences.noteFilter || "Toutes";
@@ -726,20 +765,9 @@ renderDailyContent();
 renderAdvice(savedAdviceFilter);
 renderNotes();
 updateConnectionStatus();
-const entryGreeting = $("#entry-greeting");
-const greeting = `${greetingForHour(new Date().getHours())}${appData.profile ? `, ${appData.profile.name}` : ""}`;
-entryGreeting.setAttribute("aria-label", greeting);
-const greetingLetters = document.createDocumentFragment();
-[...greeting].forEach((letter, index) => {
-  const character = document.createElement("span");
-  character.setAttribute("aria-hidden", "true");
-  character.textContent = letter === " " ? "\u00a0" : letter;
-  character.style.setProperty("--letter-index", index);
-  greetingLetters.append(character);
-});
-entryGreeting.replaceChildren(greetingLetters);
+updateEntryGreeting();
 document.body.classList.add("is-welcoming");
-entryGreeting.focus();
+$("#entry-greeting").focus();
 entryScreenTimer = window.setTimeout(closeEntryScreen, 3200);
 scheduleMidnightRefresh();
 

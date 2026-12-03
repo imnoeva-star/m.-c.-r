@@ -9,8 +9,8 @@
     <meta name="apple-mobile-web-app-title" content="Ministère Christ Roi">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="./manifest.webmanifest">
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png">
-    <link rel="icon" href="./icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" sizes="180x180">
+    <link rel="icon" href="./icon-512.png" sizes="512x512" type="image/png">
     <link rel="stylesheet" href="./styles.css">
     <title>Ministère Christ Roi — verset du jour</title>
   </head>
@@ -18,7 +18,7 @@
     <div class="entry-screen" id="entry-screen" role="dialog" aria-modal="true" aria-labelledby="entry-greeting">
       <div class="entry-content">
         <div class="entry-logo-frame">
-          <img class="entry-logo" src="./Logo.jpeg" data-offline-fallback="./icon-512.png" width="88" height="88" alt="">
+          <img class="entry-logo" src="./Logo.jpeg" width="88" height="88" decoding="sync" fetchpriority="high" alt="">
         </div>
         <h1 class="entry-greeting" id="entry-greeting" tabindex="-1">Bonjour</h1>
       </div>
@@ -27,7 +27,7 @@
     <div class="app-shell" id="app-shell" inert aria-hidden="true">
       <header class="topbar">
         <a class="brand" href="#" aria-label="Ministère Christ Roi, accueil" data-view-link="daily">
-          <img class="brand-logo" src="./Logo.jpeg" data-offline-fallback="./icon-512.png" width="56" height="43" alt="">
+          <img class="brand-logo" src="./Logo.jpeg" width="58" height="58" decoding="async" alt="">
           <span class="brand-name">M.C.R</span>
         </a>
         <div class="topbar-tools">
@@ -136,8 +136,12 @@
                   <button type="button" class="mood-chip" data-mood="En réflexion" aria-pressed="false"><span>◌</span>En réflexion</button>
                   <button type="button" class="mood-chip" data-mood="Fatigué" aria-pressed="false"><span>☾</span>Fatigué</button>
                 </div>
+                <div class="meditation-prompt" id="meditation-prompt" hidden>
+                  <div><span class="meditation-prompt-label">POUR MÉDITER</span><p id="meditation-prompt-text"></p></div>
+                  <button class="meditation-prompt-dismiss" id="meditation-prompt-dismiss" type="button" aria-label="Masquer la question de méditation">×</button>
+                </div>
                 <label class="sr-only" for="note-text">Écrire une note</label>
-                <textarea id="note-text" rows="4" placeholder="Aujourd’hui, j’ai envie de garder en tête…"></textarea>
+                <textarea id="note-text" rows="4" placeholder="Écris ta réflexion ou ce que tu veux garder en tête aujourd’hui…"></textarea>
                 <div class="compose-footer"><span id="selected-mood-label">Choisis une humeur</span><button class="button-primary" id="save-note" type="button">Garder cette note <span>↗</span></button></div>
               </div>
               <div class="journal-list">

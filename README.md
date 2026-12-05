@@ -1,6 +1,6 @@
 # Ministère Christ Roi
 
-Application pour le Ministère Christ Roi : le site reste installable comme PWA et peut aussi être compilé en application Android native avec Capacitor. La page d’accueil présente le verset biblique complet du jour (Louis Segond 1910), une explication, un conseil et une piste de réflexion. Les vues Conseils et Carnet restent accessibles. Le profil, les préférences et les notes sont enregistrés dans le stockage local de l’appareil.
+Application pour le Ministère Christ Roi : le site reste installable comme PWA et peut aussi être compilé en application Android native avec Capacitor. La page d’accueil présente le verset biblique complet du jour (Louis Segond 1910), une explication, un conseil et une piste de réflexion. L’onglet Conseils reprend ce même verset et sa méditation, puis propose une mise en pratique et une prière du jour ; ses conseils complémentaires restent accessibles en dessous. Le profil, les préférences et les notes sont enregistrés dans le stockage local de l’appareil.
 
 À chaque ouverture, un écran aux couleurs du Ministère Christ Roi présente le logo et écrit « Bonjour » ou « Bonsoir », avec le prénom s’il est enregistré sur cet appareil. Le profil n’est pas demandé automatiquement.
 
@@ -37,7 +37,7 @@ Après chaque modification des fichiers de l’application ou des contenus, incr
 ## Données et fonctionnement hors ligne
 
 - Les notes, le profil et les préférences restent dans le stockage local de ce navigateur et de cet appareil. Ils ne sont ni synchronisés ni sauvegardés automatiquement ; effacer les données du navigateur les supprime.
-- L’application contient 365 versets distincts de la Louis Segond 1910, chacun associé à sa propre explication et à son conseil, plus un contenu dédié au 29 février. Le texte de la traduction est dans le domaine public. Source des données : [free-bible-translations](https://github.com/dfoerder/free-bible-translations), dossier `fra/lsg1910`.
+- L’application contient 365 versets distincts de la Louis Segond 1910, chacun associé à sa propre explication et à son conseil, plus un contenu dédié au 29 février. L’onglet Conseils réutilise ces données du jour hors ligne et formule une prière en lien avec la référence et le conseil. Le texte de la traduction est dans le domaine public. Source des données : [free-bible-translations](https://github.com/dfoerder/free-bible-translations), dossier `fra/lsg1910`.
 - Depuis la page du verset, **Créer une carte** produit une image PNG partageable avec le logo de l’église. La carte est générée sur l’appareil, sans service externe.
 - Les polices Google sont facultatives et ne sont chargées que lorsque l’app est en ligne ; leur absence ne bloque aucune vue.
 - Après une première visite en ligne et l’installation du service worker, les pages, les versets, le logo et les fonctions principales restent disponibles sans forfait Internet, tant que le navigateur conserve son cache et ses données locales. Si le logo JPEG ne se charge pas, l’application utilise l’icône PNG locale mise en cache.

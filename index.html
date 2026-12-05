@@ -110,11 +110,43 @@
 
           <section class="view-panel" id="view-advice" aria-labelledby="advice-title" hidden>
             <div class="page-heading">
-              <p class="eyebrow"><span class="eyebrow-spark">✦</span> DES MOTS POUR LE QUOTIDIEN</p>
-              <h1 id="advice-title">Des conseils pour <span>cheminer.</span></h1>
-              <p class="intro-copy">Des pistes simples pour nourrir ta foi et avancer au quotidien.</p>
+              <p class="eyebrow"><span class="eyebrow-spark">✦</span> LA PAROLE EN ACTION</p>
+              <h1 id="advice-title">Vivre la parole, <span>aujourd’hui.</span></h1>
+              <p class="intro-copy">Retrouve le verset du jour, comprends son invitation, puis avance avec une action concrète et une prière.</p>
             </div>
-            <div class="chip-row" role="group" aria-label="Filtrer les conseils" id="advice-filters">
+            <article class="reflection-path" aria-labelledby="advice-theme">
+              <header class="reflection-path-heading">
+                <div class="daily-icon" aria-hidden="true">✦</div>
+                <div>
+                  <p class="daily-kicker">LE FIL DU JOUR · <time id="advice-date"></time></p>
+                  <h2 id="advice-theme"></h2>
+                </div>
+              </header>
+              <blockquote class="reflection-scripture">
+                <p id="advice-verse"></p>
+                <cite id="advice-reference"></cite>
+              </blockquote>
+              <div class="reflection-path-content">
+                <section>
+                  <p class="reflection-label">COMPRENDRE</p>
+                  <p id="advice-thought"></p>
+                </section>
+                <section class="reflection-practice">
+                  <p class="reflection-label">À VIVRE AUJOURD’HUI</p>
+                  <p id="advice-practice"></p>
+                </section>
+                <section class="reflection-prayer">
+                  <p class="reflection-label">PRIÈRE DU JOUR</p>
+                  <p id="advice-prayer"></p>
+                </section>
+              </div>
+              <footer class="reflection-path-actions">
+                <button class="button-secondary" id="advice-open-verse" type="button">Revoir le verset du jour <span aria-hidden="true">↗</span></button>
+                <button class="button-primary" id="advice-write-reflection" type="button">Noter ma réflexion <span aria-hidden="true">✎</span></button>
+              </footer>
+            </article>
+            <h2 class="advice-more-title">D’autres pistes pour le quotidien</h2>
+            <div class="chip-row" role="group" aria-label="Filtrer les pistes complémentaires" id="advice-filters">
               <button class="filter-chip selected" type="button" data-filter="Tout" aria-pressed="true">Tout</button>
               <button class="filter-chip" type="button" data-filter="Apaiser l’esprit" aria-pressed="false">Apaiser l’esprit</button>
               <button class="filter-chip" type="button" data-filter="Clarté & choix" aria-pressed="false">Clarté &amp; choix</button>

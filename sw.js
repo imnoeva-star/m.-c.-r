@@ -1,4 +1,4 @@
-const CACHE_NAME = "ministere-christ-roi-v21";
+const CACHE_NAME = "ministere-christ-roi-v22";
 const APP_FILES = [
   "./",
   "./index.html",
@@ -33,7 +33,7 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request)
+    caches.match(event.request, { ignoreVary: true })
       .then(cached => cached || fetch(event.request)
         .then(response => {
           if (response.ok) {

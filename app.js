@@ -420,7 +420,9 @@ function getDailyReflection(verse) {
   if (!reflection) throw new RangeError(`Aucune méditation pour le verset ${verse.reference}.`);
   return {
     ...reflection,
-    challenge: reflection.challenge || `Mets en pratique le conseil du jour : ${reflection.advice}`,
+    challenge: reflection.challenge || `Aujourd’hui, concrètement : ${reflection.advice}`,
+    prayer: reflection.prayer ||
+      `Seigneur, aide-moi à vivre « ${reflection.title} » à la lumière de cette parole. Donne-moi la sagesse et le courage de mettre en pratique ce conseil : ${reflection.advice} Que mes gestes d’aujourd’hui reflètent ton amour. Amen.`,
     question: reflection.question || `Qu’est-ce que « ${reflection.title} » t’invite à vivre aujourd’hui ?`,
     share: reflection.share || reflection.thought,
     hasMatchingReflection: true
@@ -508,6 +510,13 @@ function renderDailyContent() {
   $("#daily-advice").textContent = content.advice;
   $("#daily-challenge").textContent = content.challenge;
   $("#daily-question").textContent = content.question;
+  $("#advice-date").textContent = $("#daily-date").textContent;
+  $("#advice-theme").textContent = content.title;
+  $("#advice-verse").textContent = `« ${dailyVerse.verse} »`;
+  $("#advice-reference").textContent = `${dailyVerse.reference} · Louis Segond 1910`;
+  $("#advice-thought").textContent = content.thought;
+  $("#advice-practice").textContent = content.challenge;
+  $("#advice-prayer").textContent = content.prayer;
   $("#age-personalization").textContent = ageGuidance[appData.profile?.ageBand] || ageGuidance.adult;
   $("#share-status").textContent = "";
 }
@@ -945,6 +954,14 @@ $$(".nav-item[data-view]").forEach(button => button.addEventListener("click", ()
   if (button.dataset.view === "journal") clearMeditationPrompt();
   setView(button.dataset.view);
 }));
+$("#advice-open-verse").addEventListener("click", () => {
+  setView("daily");
+  $("#daily-card").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+$("#advice-write-reflection").addEventListener("click", () => {
+  if (!activeDailyItem) return;
+  openJournalWithPrompt(activeDailyItem.question);
+});
 $("#advice-filters").addEventListener("click", event => {
   const button = event.target.closest("[data-filter]");
   if (!button) return;

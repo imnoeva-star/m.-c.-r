@@ -32,7 +32,6 @@
         </a>
         <div class="topbar-tools">
           <span class="connection-badge" id="connection-status"><span class="status-dot"></span><span id="connection-label">Vérification hors ligne…</span></span>
-          <button class="install-app" id="install-app" type="button" aria-label="Installer Ministère Christ Roi" aria-haspopup="dialog" hidden><span class="install-icon" aria-hidden="true">↓</span><span class="install-label">Installer l’app</span></button>
           <span class="sr-only" id="install-status" role="status" aria-live="polite"></span>
           <button class="profile-trigger" id="profile-trigger" type="button" aria-label="Ouvrir mon profil" hidden><span class="profile-avatar" id="profile-avatar">☺</span><span id="profile-name">Mon profil</span></button>
         </div>
@@ -222,15 +221,10 @@
     <dialog class="install-dialog" id="install-dialog" aria-labelledby="install-dialog-title">
       <button class="modal-close" id="install-dialog-close-icon" type="button" aria-label="Fermer">×</button>
       <div class="profile-illustration" aria-hidden="true">↓</div>
-      <p class="eyebrow">SUR IPHONE OU IPAD</p>
-      <h2 id="install-dialog-title">Ajouter à l’écran d’accueil</h2>
-      <p class="install-intro">Dans Safari, touche <strong>Partager</strong>, puis <strong>Sur l’écran d’accueil</strong>.</p>
-      <div class="install-steps">
-        <section>
-          <h3>Installation avec Safari</h3>
-          <p>Confirme <strong>Ajouter</strong> pour placer Ministère Christ Roi sur ton écran d’accueil.</p>
-        </section>
-      </div>
+      <p class="eyebrow" id="install-dialog-kicker">INSTALLATION SUR TON APPAREIL</p>
+      <h2 id="install-dialog-title">Installer l’application</h2>
+      <p class="install-intro" id="install-intro"></p>
+      <div class="install-steps" id="install-steps"></div>
       <button class="button-primary" id="install-dialog-close" type="button">J’ai compris</button>
     </dialog>
 

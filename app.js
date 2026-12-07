@@ -4,7 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 
 const STORAGE_KEY = "bulles-daube.v1";
-const INSTALL_DISMISSED_KEY = "ministere-christ-roi.install-dismissed.v5";
+const INSTALL_DISMISSED_KEY = "ministere-christ-roi.install-dismissed.v6";
 const INSTALL_DISMISSAL_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 const MORNING_REMINDER_ID = 8201;
 const MORNING_REMINDER_CHANNEL = "daily-verse";
@@ -61,11 +61,12 @@ const adviceItems = [
 ];
 
 const dailyAdvicePrompts = {
-  "Apaiser l’esprit": item => `Après avoir relu ${item.reference}, prends une respiration et nomme ce que « ${item.title} » t’aide à déposer.`,
-  "Clarté & choix": item => `Demande-toi comment « ${item.title} » peut éclairer le prochain choix que tu as à faire.`,
-  Courage: item => `À la lumière de ${item.reference}, choisis un pas possible pour vivre « ${item.title} » sans vouloir tout régler d’un coup.`,
-  Gratitude: item => `Avec « ${item.title} » en tête, note une chose précise que tu peux accueillir ou remercier aujourd’hui.`,
-  Relations: item => `Laisse « ${item.title} » inspirer un geste d’écoute ou de respect envers une personne aujourd’hui.`
+  "Faire une pause": item => `Relis ${item.reference} et laisse le thème « ${item.title} » t’aider à ralentir avant ta prochaine réponse.`,
+  "Un pas suffit": item => `À partir de ${item.reference}, choisis une décision précise où « ${item.title} » peut t’aider à avancer sans tout résoudre.`,
+  "À ton rythme": item => `Dans le passage ${item.reference}, repère une parole qui rejoint « ${item.title} », puis choisis un petit pas courageux pour aujourd’hui.`,
+  "Le détail du jour": item => `Relis ${item.reference}, puis note un signe concret d’espérance que le thème « ${item.title} » t’aide à reconnaître.`,
+  "Écouter vraiment": item => `En méditant ${item.reference} et « ${item.title} », choisis une personne à écouter pleinement aujourd’hui.`,
+  "Laisser de l’espace": item => `Le thème « ${item.title} » t’invite à relire ${item.reference} : quelle préoccupation peux-tu remettre à Dieu pour faire place à la paix ?`
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -122,7 +123,6 @@ let offlineReady = false;
 let deferredInstallPrompt = null;
 let installBannerTimer = 0;
 let morningReminderInitialization = Promise.resolve();
-const installButton = $("#install-app");
 const profileInstallButton = $("#profile-install");
 const installDialog = $("#install-dialog");
 const verseCardDialog = $("#verse-card-dialog");
@@ -136,14 +136,63 @@ function isAppInstalled() {
 
 function updateInstallButton() {
   const isInstalled = isAppInstalled();
-  installButton.hidden = isInstalled || !deferredInstallPrompt;
-  profileInstallButton.hidden = isInstalled || (!deferredInstallPrompt && !isIosSafari());
+  profileInstallButton.hidden = isInstalled || /Android/i.test(navigator.userAgent);
   if (isInstalled) {
     hideInstallBanner();
   }
 }
 
 function showInstallHelp() {
+  if (isAppInstalled()) return;
+
+  const ios = isIOSDevice();
+  const android = /Android/i.test(navigator.userAgent);
+  if (android) return;
+  const safari = isIosSafari();
+  const instructions = ios
+    ? safari
+      ? {
+          intro: "Dans Safari, ajoute Ministère Christ Roi à ton écran d’accueil en quelques étapes.",
+          steps: [
+            ["1. Ouvre le menu Partager", "Touche l’icône de partage en bas de Safari (le carré avec une flèche vers le haut)."],
+            ["2. Ajoute à l’écran d’accueil", "Choisis « Sur l’écran d’accueil », puis touche « Ajouter »."]
+          ]
+        }
+      : {
+          intro: "Pour installer cette application sur iPhone ou iPad, ouvre d’abord cette adresse dans Safari.",
+          steps: [
+            ["1. Ouvre Safari", "Copie l’adresse de cette page et ouvre-la dans Safari."],
+            ["2. Ajoute à l’écran d’accueil", "Dans Safari, touche Partager → « Sur l’écran d’accueil » → « Ajouter »."]
+          ]
+        }
+    : android
+      ? {
+          intro: "Si le navigateur ne propose pas l’installation automatiquement, essaie depuis son menu.",
+          steps: [
+            ["1. Ouvre le menu du navigateur", "Touche ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil »."],
+            ["2. Confirme l’installation", "Si cette option n’apparaît pas, ouvre le site dans Chrome et réessaie."]
+          ]
+        }
+      : {
+          intro: "Tu peux ajouter l’application depuis le menu de ton navigateur, si celui-ci prend en charge les applications web.",
+          steps: [
+            ["1. Ouvre le menu du navigateur", "Cherche « Installer l’application » ou « Ajouter à l’écran d’accueil »."],
+            ["2. Confirme l’installation", "Si l’option n’est pas proposée, réessaie dans Chrome ou Edge."]
+          ]
+        };
+  $("#install-dialog-title").textContent = ios ? "Ajouter à l’écran d’accueil" : "Installer l’application";
+  $("#install-intro").textContent = instructions.intro;
+  const steps = $("#install-steps");
+  steps.replaceChildren();
+  instructions.steps.forEach(([heading, description]) => {
+    const section = document.createElement("section");
+    const title = document.createElement("h3");
+    title.textContent = heading;
+    const text = document.createElement("p");
+    text.textContent = description;
+    section.append(title, text);
+    steps.append(section);
+  });
   if (!installDialog.open) installDialog.showModal();
 }
 
@@ -159,22 +208,33 @@ function installNoticeWasDismissed() {
   }
 }
 
+function isIOSDevice() {
+  const userAgent = navigator.userAgent;
+  return /iPad|iPhone|iPod/i.test(userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
 function isIosSafari() {
   const userAgent = navigator.userAgent;
-  const isIOS = /iPad|iPhone|iPod/i.test(userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  return isIOS && /Safari/i.test(userAgent) && !/(CriOS|FxiOS|EdgiOS|OPiOS)/i.test(userAgent);
+  return isIOSDevice() && /Safari/i.test(userAgent) && !/(CriOS|FxiOS|EdgiOS|OPiOS)/i.test(userAgent);
 }
 
 function showInstallBanner() {
   installBannerTimer = 0;
-  const iosSafari = isIosSafari();
-  if ((!deferredInstallPrompt && !iosSafari) || isAppInstalled() || installNoticeWasDismissed()) return;
-  $("#install-banner-title").textContent = iosSafari ? "Ajouter à l’écran d’accueil" : "Installer l’application";
-  $("#install-banner-instructions").textContent = iosSafari
-    ? "Dans Safari : Partager → Sur l’écran d’accueil."
-    : "Installe Ministère Christ Roi sur cet appareil.";
-  $("#install-banner-action").hidden = iosSafari;
+  if (isAppInstalled() || installNoticeWasDismissed()) return;
+  const ios = isIOSDevice();
+  const android = /Android/i.test(navigator.userAgent);
+  const action = $("#install-banner-action");
+  $("#install-banner-title").textContent = ios ? "Ajouter à l’écran d’accueil" : "Installer l’application";
+  $("#install-banner-instructions").textContent = deferredInstallPrompt
+    ? "Installe Ministère Christ Roi sur cet appareil."
+    : android
+      ? "Installe Ministère Christ Roi sur ton téléphone."
+    : ios && isIosSafari()
+      ? "Safari : Partager → Sur l’écran d’accueil."
+        : "Découvre comment l’ajouter depuis le menu du navigateur.";
+  action.textContent = deferredInstallPrompt || android ? "Installer" : "Comment faire";
+  action.hidden = false;
   installBanner.hidden = false;
   window.requestAnimationFrame(() => {
     if (!installBanner.hidden) installBanner.classList.add("is-visible");
@@ -183,7 +243,7 @@ function showInstallBanner() {
 
 function scheduleInstallBanner() {
   window.clearTimeout(installBannerTimer);
-  if ((!deferredInstallPrompt && !isIosSafari()) || isAppInstalled() || installNoticeWasDismissed() ||
+  if (isAppInstalled() || installNoticeWasDismissed() ||
     !$("#entry-screen").hidden) return;
   installBannerTimer = window.setTimeout(showInstallBanner, 1500);
 }
@@ -205,15 +265,20 @@ function hideInstallBanner(rememberDismissal = false) {
 }
 
 async function requestInstall() {
-  hideInstallBanner();
   if (!deferredInstallPrompt) {
-    if (isIosSafari()) showInstallHelp();
-    else $("#install-status").textContent = "L’invite d’installation n’est pas disponible dans ce navigateur pour le moment.";
+    if (/Android/i.test(navigator.userAgent)) {
+      $("#install-banner-instructions").textContent = "L’invite native n’est pas disponible dans ce navigateur pour le moment.";
+      $("#install-banner-action").hidden = true;
+      return;
+    }
+    hideInstallBanner();
+    showInstallHelp();
     return;
   }
 
   const promptEvent = deferredInstallPrompt;
   deferredInstallPrompt = null;
+  hideInstallBanner();
   updateInstallButton();
   try {
     await promptEvent.prompt();
@@ -692,10 +757,10 @@ function drawVerseCard(item, logo) {
 
   context.textAlign = "center";
   context.fillStyle = "#17334d";
-  context.font = "700 40px Arial, sans-serif";
+  context.font = "700 44px Arial, sans-serif";
   context.fillText("MINISTÈRE CHRIST ROI", width / 2, 236);
   context.fillStyle = "#98722e";
-  context.font = "500 32px Arial, sans-serif";
+  context.font = "500 36px Arial, sans-serif";
   context.letterSpacing = "3px";
   context.fillText("LA PAROLE AU CŒUR DE CHAQUE JOUR", width / 2, 278);
   context.letterSpacing = "0px";
@@ -708,10 +773,10 @@ function drawVerseCard(item, logo) {
   context.stroke();
 
   context.fillStyle = "#98722e";
-  context.font = "700 30px Arial, sans-serif";
+  context.font = "700 38px Arial, sans-serif";
   context.fillText($("#daily-date").textContent.toLocaleUpperCase("fr"), width / 2, 370);
   context.fillStyle = "#778697";
-  context.font = "700 28px Arial, sans-serif";
+  context.font = "700 34px Arial, sans-serif";
   context.fillText("LE VERSET DU JOUR", width / 2, 418);
 
   const verseTop = 446;
@@ -764,7 +829,7 @@ function drawVerseCard(item, logo) {
   });
 
   const thoughtTop = titleTop + titleLayout.lines.length * titleLayout.lineHeight + 22;
-  const footerY = height - 58;
+  const footerY = height - 64;
   const thoughtLayout = fitCanvasText(context, item.thought, {
     fontFamily: "Arial, sans-serif",
     maxWidth: 820,
@@ -780,7 +845,7 @@ function drawVerseCard(item, logo) {
   });
 
   context.fillStyle = "#98722e";
-  context.font = "700 36px Arial, sans-serif";
+  context.font = "700 40px Arial, sans-serif";
   context.fillText("MINISTÈRE CHRIST ROI", width / 2, footerY);
 }
 
@@ -892,7 +957,7 @@ function setView(view) {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
-  if (view === "journal") window.scrollTo(0, 0);
+  if (view === "journal" || view === "advice") window.scrollTo(0, 0);
 }
 
 function renderAdvice(filter = "Tout") {
@@ -911,7 +976,7 @@ function renderAdvice(filter = "Tout") {
     text.textContent = item.text;
     const context = document.createElement("p");
     context.className = "advice-card-context";
-    context.textContent = dailyAdvicePrompts[item.category](activeDailyItem);
+    context.textContent = dailyAdvicePrompts[item.title](activeDailyItem);
     const mark = document.createElement("span");
     mark.className = "advice-mark";
     mark.setAttribute("aria-hidden", "true");
@@ -1127,7 +1192,6 @@ $("#note-filter").addEventListener("change", () => {
 });
 $("#install-dialog-close").addEventListener("click", () => installDialog.close());
 $("#install-dialog-close-icon").addEventListener("click", () => installDialog.close());
-installButton.addEventListener("click", requestInstall);
 profileInstallButton.addEventListener("click", requestInstall);
 $("#install-banner-action").addEventListener("click", requestInstall);
 $("#install-banner-dismiss").addEventListener("click", () => hideInstallBanner(true));
@@ -1138,12 +1202,13 @@ window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   deferredInstallPrompt = event;
   updateInstallButton();
-  scheduleInstallBanner();
+  if (installBanner.hidden) scheduleInstallBanner();
+  else showInstallBanner();
 });
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
   updateInstallButton();
-  hideInstallBanner();
+  hideInstallBanner(true);
   $("#install-status").textContent = "Ministère Christ Roi est installée sur cet appareil.";
 });
 updateInstallButton();
@@ -1219,22 +1284,47 @@ verseCardDialog.addEventListener("click", event => {
   if (event.target === verseCardDialog) verseCardDialog.close();
 });
 $("#verse-card-close").addEventListener("click", () => verseCardDialog.close());
-$("#download-verse-card").addEventListener("click", () => {
+$("#download-verse-card").addEventListener("click", async event => {
   if (!verseCardBlob) {
     $("#verse-card-status").textContent = "La carte n’est pas encore prête. Réessaie dans un instant.";
     return;
   }
+  const button = event.currentTarget;
+  button.disabled = true;
+  const fileName = `carte-mcr-${$("#daily-date").dateTime}.png`;
   try {
+    if (isIOSDevice() && typeof navigator.share === "function" &&
+      typeof navigator.canShare === "function") {
+      const file = new File([verseCardBlob], fileName, { type: "image/png" });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: "Verset du jour — Ministère Christ Roi"
+        });
+        $("#verse-card-status").textContent = "Dans le menu de partage, choisis « Enregistrer l’image » pour la garder sur ton iPhone.";
+        return;
+      }
+    }
+
     const url = URL.createObjectURL(verseCardBlob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `carte-mcr-${$("#daily-date").dateTime}.png`;
+    link.download = fileName;
+    link.hidden = true;
+    document.body.append(link);
     link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    $("#verse-card-status").textContent = "La carte a été téléchargée sur ton appareil.";
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    $("#verse-card-status").textContent = "Le téléchargement de la carte a commencé.";
   } catch (error) {
+    if (error.name === "AbortError") {
+      $("#verse-card-status").textContent = "Enregistrement annulé. Ta carte est toujours prête à être partagée.";
+      return;
+    }
     console.error("Le téléchargement de la carte a échoué.", error);
     $("#verse-card-status").textContent = "Le téléchargement n’a pas fonctionné. Réessaie depuis ton navigateur.";
+  } finally {
+    button.disabled = false;
   }
 });
 $("#share-verse-card").addEventListener("click", async () => {

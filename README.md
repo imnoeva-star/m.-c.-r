@@ -14,7 +14,7 @@ Après le déploiement, ouvrir l’adresse publiée une première fois avec une 
 
 ## Installer l’application
 
-Après l’écran d’accueil, une bannière descend du haut dans les navigateurs compatibles. Sur Android et les navigateurs compatibles, **Installer** ouvre directement la confirmation native. Sur iPhone ou iPad, Safari affiche uniquement les étapes **Partager → Sur l’écran d’accueil**. Fermer la bannière mémorise ce choix sur l’appareil. L’icône d’installation de l’en-tête est conservée.
+Après l’écran d’accueil, une bannière descend du haut lorsque le navigateur autorise l’installation. Sur Android et les navigateurs compatibles, **Installer** ouvre directement la confirmation native `beforeinstallprompt`; le bouton d’en-tête n’apparaît que lorsque cette action est disponible. L’installation confirmée masque les propositions dans la PWA installée. Sur iPhone ou iPad, Safari affiche une indication courte **Partager → Sur l’écran d’accueil**, car iOS ne fournit pas de prompt d’installation natif au site. Fermer la bannière la met en pause pendant sept jours, puis elle peut réapparaître.
 
 ## Construire l’application Android
 

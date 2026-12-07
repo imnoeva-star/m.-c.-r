@@ -4,7 +4,8 @@ import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 
 const STORAGE_KEY = "bulles-daube.v1";
-const INSTALL_DISMISSED_KEY = "ministere-christ-roi.install-dismissed.v3";
+const INSTALL_DISMISSED_KEY = "ministere-christ-roi.install-dismissed.v4";
+const INSTALL_DISMISSAL_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 const MORNING_REMINDER_ID = 8201;
 const MORNING_REMINDER_CHANNEL = "daily-verse";
 const DEFAULT_REMINDER_TIME = "08:00";
@@ -126,11 +127,10 @@ function isAppInstalled() {
 
 function updateInstallButton() {
   const isInstalled = isAppInstalled();
-  installButton.hidden = isInstalled;
-  profileInstallButton.hidden = isInstalled;
+  installButton.hidden = isInstalled || !deferredInstallPrompt;
+  profileInstallButton.hidden = isInstalled || (!deferredInstallPrompt && !isIosSafari());
   if (isInstalled) {
-    installBanner.hidden = true;
-    installBanner.classList.remove("is-visible");
+    hideInstallBanner();
   }
 }
 
@@ -140,7 +140,10 @@ function showInstallHelp() {
 
 function installNoticeWasDismissed() {
   try {
-    return localStorage.getItem(INSTALL_DISMISSED_KEY) === "true";
+    const dismissedAt = Number(localStorage.getItem(INSTALL_DISMISSED_KEY));
+    return Number.isFinite(dismissedAt) &&
+      dismissedAt <= Date.now() &&
+      Date.now() - dismissedAt < INSTALL_DISMISSAL_COOLDOWN_MS;
   } catch (error) {
     console.warn("La préférence de notification d’installation n’a pas pu être lue.", error);
     return false;
@@ -161,7 +164,7 @@ function showInstallBanner() {
   $("#install-banner-title").textContent = iosSafari ? "Ajouter à l’écran d’accueil" : "Installer l’application";
   $("#install-banner-instructions").textContent = iosSafari
     ? "Dans Safari : Partager → Sur l’écran d’accueil."
-    : "Ajoute Ministère Christ Roi à ton écran d’accueil.";
+    : "Installe Ministère Christ Roi sur cet appareil.";
   $("#install-banner-action").hidden = iosSafari;
   installBanner.hidden = false;
   window.requestAnimationFrame(() => {
@@ -181,7 +184,7 @@ function hideInstallBanner(rememberDismissal = false) {
   installBannerTimer = 0;
   if (rememberDismissal) {
     try {
-      localStorage.setItem(INSTALL_DISMISSED_KEY, "true");
+      localStorage.setItem(INSTALL_DISMISSED_KEY, String(Date.now()));
     } catch (error) {
       console.warn("La préférence de notification d’installation n’a pas pu être enregistrée.", error);
     }
@@ -202,6 +205,7 @@ async function requestInstall() {
 
   const promptEvent = deferredInstallPrompt;
   deferredInstallPrompt = null;
+  updateInstallButton();
   try {
     await promptEvent.prompt();
     const choice = await promptEvent.userChoice;
@@ -1035,16 +1039,17 @@ void initializeMorningReminder();
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   deferredInstallPrompt = event;
+  updateInstallButton();
   scheduleInstallBanner();
 });
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
-  installButton.hidden = true;
-  profileInstallButton.hidden = true;
-  hideInstallBanner(true);
+  updateInstallButton();
+  hideInstallBanner();
   $("#install-status").textContent = "Ministère Christ Roi est installée sur cet appareil.";
 });
 updateInstallButton();
+standaloneDisplay.addEventListener("change", updateInstallButton);
 document.addEventListener("keydown", event => {
   const entryDialog = $("#entry-screen").hidden ? null : $("#entry-screen");
   const profileDialog = $("#profile-overlay").hidden ? null : $(".profile-card", $("#profile-overlay"));

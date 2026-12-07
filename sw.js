@@ -1,4 +1,4 @@
-const CACHE_NAME = "ministere-christ-roi-v22";
+const CACHE_NAME = "ministere-christ-roi-v23";
 const APP_FILES = [
   "./",
   "./index.html",

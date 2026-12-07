@@ -60,6 +60,14 @@ const adviceItems = [
   { title: "Laisser de l’espace", text: "Tu peux remettre à plus tard ce qui n’a pas besoin d’être réglé aujourd’hui. Respire et reviens à l’essentiel.", category: "Apaiser l’esprit", symbol: "☼" }
 ];
 
+const dailyAdvicePrompts = {
+  "Apaiser l’esprit": item => `Après avoir relu ${item.reference}, prends une respiration et nomme ce que « ${item.title} » t’aide à déposer.`,
+  "Clarté & choix": item => `Demande-toi comment « ${item.title} » peut éclairer le prochain choix que tu as à faire.`,
+  Courage: item => `À la lumière de ${item.reference}, choisis un pas possible pour vivre « ${item.title} » sans vouloir tout régler d’un coup.`,
+  Gratitude: item => `Avec « ${item.title} » en tête, note une chose précise que tu peux accueillir ou remercier aujourd’hui.`,
+  Relations: item => `Laisse « ${item.title} » inspirer un geste d’écoute ou de respect envers une personne aujourd’hui.`
+};
+
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const readVerseButton = $("#read-verse");
@@ -113,6 +121,7 @@ let activeMeditationQuestion = "";
 let offlineReady = false;
 let deferredInstallPrompt = null;
 let installBannerTimer = 0;
+let morningReminderInitialization = Promise.resolve();
 const installButton = $("#install-app");
 const profileInstallButton = $("#profile-install");
 const installDialog = $("#install-dialog");
@@ -335,6 +344,32 @@ async function initializeMorningReminder() {
   }
 }
 
+async function requestMorningReminderOnFirstLaunch() {
+  if (appData.preferences.morningReminderPrompted === true ||
+    appData.preferences.morningReminderEnabled === true ||
+    Object.prototype.hasOwnProperty.call(appData.preferences, "morningReminderEnabled")) return;
+  if (!savePreference("morningReminderPrompted", true)) return;
+
+  const time = getMorningReminderTime();
+  showMorningReminderStatus(`Autorise les notifications pour recevoir ton verset chaque matin à ${time}.`);
+  try {
+    if (!(await requestNotificationPermission())) {
+      showMorningReminderStatus("Les notifications n’ont pas été autorisées. Tu peux activer le rappel plus tard depuis cet écran.");
+      return;
+    }
+    await scheduleMorningReminder(time);
+    if (!saveMorningReminderPreferences(true, time)) {
+      await cancelMorningReminder();
+      return;
+    }
+    renderMorningReminder();
+    showMorningReminderStatus(`Ton rappel quotidien est activé pour ${time}. Android peut ajuster l’heure selon l’économie d’énergie.`);
+  } catch (error) {
+    console.error("Le rappel quotidien n’a pas pu être activé après l’autorisation.", error);
+    showMorningReminderStatus("Le rappel n’a pas pu être activé. Tu peux réessayer depuis cet écran.");
+  }
+}
+
 async function toggleMorningReminder() {
   const enabled = appData.preferences.morningReminderEnabled === true;
   const time = getMorningReminderTime();
@@ -417,6 +452,14 @@ function getDailyVerse(date) {
   return verse;
 }
 
+function buildDailyChallenge(reflection) {
+  return `Aujourd’hui, relie « ${reflection.title} » à une situation concrète de ta journée, puis choisis un petit geste réaliste à poser avant ce soir.`;
+}
+
+function buildDailyPrayer(reflection) {
+  return `Seigneur, merci pour cette parole qui m’invite à méditer sur « ${reflection.title} ». Aide-moi à en accueillir le sens et à laisser cette vérité guider mes pensées, mes choix et mes relations aujourd’hui. Amen.`;
+}
+
 function getDailyReflection(verse) {
   const reflection = verse.reference === leapDayVerse.reference
     ? leapDayReflection
@@ -424,25 +467,30 @@ function getDailyReflection(verse) {
   if (!reflection) throw new RangeError(`Aucune méditation pour le verset ${verse.reference}.`);
   return {
     ...reflection,
-    challenge: reflection.challenge || `Aujourd’hui, concrètement : ${reflection.advice}`,
-    prayer: reflection.prayer ||
-      `Seigneur, aide-moi à vivre « ${reflection.title} » à la lumière de cette parole. Donne-moi la sagesse et le courage de mettre en pratique ce conseil : ${reflection.advice} Que mes gestes d’aujourd’hui reflètent ton amour. Amen.`,
+    challenge: reflection.challenge || buildDailyChallenge(reflection),
+    prayer: reflection.prayer || buildDailyPrayer(reflection),
     question: reflection.question || `Qu’est-ce que « ${reflection.title} » t’invite à vivre aujourd’hui ?`,
     share: reflection.share || reflection.thought,
     hasMatchingReflection: true
   };
 }
 
+function formatProfileName(name) {
+  return name.trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase("fr")
+    .replace(/(^|[\s'’-])(\p{L})/gu, (_, separator, letter) => `${separator}${letter.toLocaleUpperCase("fr")}`);
+}
+
+function welcomeGreeting(name = appData.profile?.name) {
+  const displayName = name ? formatProfileName(name) : "";
+  return `${greetingForHour(new Date().getHours())}${displayName ? `, ${displayName}` : ""}`;
+}
+
 function renderProfileGreeting() {
   const profile = appData.profile;
-  const name = profile ? profile.name.trim() : "";
-  const greetings = {
-    under13: `BONJOUR ${name} · UN VERSET POUR AUJOURD’HUI`,
-    teen: `BONJOUR ${name} · UN VERSET POUR AUJOURD’HUI`,
-    adult: `BONJOUR ${name} · UN VERSET POUR AUJOURD’HUI`,
-    senior: `BONJOUR ${name} · UN VERSET POUR AUJOURD’HUI`
-  };
-  $("#daily-eyebrow").textContent = profile ? greetings[profile.ageBand] : "UN VERSET POUR AUJOURD’HUI";
+  const name = profile ? formatProfileName(profile.name) : "";
+  $("#daily-eyebrow").textContent = profile ? welcomeGreeting(name) : "UN VERSET POUR AUJOURD’HUI";
   $("#profile-trigger").hidden = false;
   $("#profile-name").textContent = profile ? name : "Mon profil";
   $("#profile-avatar").textContent = profile ? [...name][0].toLocaleUpperCase("fr") : "☺";
@@ -452,17 +500,9 @@ function renderProfileGreeting() {
 
 function updateEntryGreeting() {
   const entryGreeting = $("#entry-greeting");
-  const greeting = `${greetingForHour(new Date().getHours())}${appData.profile ? `, ${appData.profile.name}` : ""}`;
+  const greeting = welcomeGreeting();
   entryGreeting.setAttribute("aria-label", greeting);
-  const greetingLetters = document.createDocumentFragment();
-  [...greeting].forEach((letter, index) => {
-    const character = document.createElement("span");
-    character.setAttribute("aria-hidden", "true");
-    character.textContent = letter === " " ? "\u00a0" : letter;
-    character.style.setProperty("--letter-index", index);
-    greetingLetters.append(character);
-  });
-  entryGreeting.replaceChildren(greetingLetters);
+  entryGreeting.textContent = greeting;
 }
 
 function greetingForHour(hour) {
@@ -474,9 +514,13 @@ function closeEntryScreen() {
   if (entryScreen.hidden || entryScreen.classList.contains("is-leaving")) return;
 
   window.clearTimeout(entryScreenTimer);
+  let finished = false;
   const finish = () => {
+    if (finished) return;
+    finished = true;
     entryScreen.hidden = true;
     entryScreen.classList.remove("is-leaving");
+    $("#entry-greeting").replaceChildren();
     document.body.classList.remove("is-welcoming");
     $("#app-shell").removeAttribute("inert");
     $("#app-shell").removeAttribute("aria-hidden");
@@ -484,6 +528,12 @@ function closeEntryScreen() {
     $(".mobile-nav").removeAttribute("aria-hidden");
     $("#home-title").focus();
     scheduleInstallBanner();
+    if (Capacitor.isNativePlatform()) {
+      void morningReminderInitialization.then(requestMorningReminderOnFirstLaunch).catch(error => {
+        console.error("La demande initiale de notification a échoué.", error);
+        showMorningReminderStatus("Le rappel n’a pas pu être préparé. Vérifie les réglages de notification de ton téléphone.");
+      });
+    }
   };
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -513,32 +563,81 @@ function renderDailyContent() {
   $("#daily-thought").textContent = content.thought;
   $("#daily-advice").textContent = content.advice;
   $("#daily-challenge").textContent = content.challenge;
+  $("#daily-prayer").textContent = content.prayer;
   $("#daily-question").textContent = content.question;
-  $("#advice-date").textContent = $("#daily-date").textContent;
   $("#advice-theme").textContent = content.title;
-  $("#advice-verse").textContent = `« ${dailyVerse.verse} »`;
   $("#advice-reference").textContent = `${dailyVerse.reference} · Louis Segond 1910`;
-  $("#advice-thought").textContent = content.thought;
-  $("#advice-practice").textContent = content.challenge;
-  $("#advice-prayer").textContent = content.prayer;
   $("#age-personalization").textContent = ageGuidance[appData.profile?.ageBand] || ageGuidance.adult;
   $("#share-status").textContent = "";
+  renderAdvice($(".filter-chip.selected", $("#advice-filters"))?.dataset.filter || "Tout");
 }
 
 function wrapCanvasText(context, text, maxWidth) {
   const lines = [];
   let line = "";
   for (const word of text.trim().split(/\s+/)) {
-    const candidate = line ? `${line} ${word}` : word;
-    if (line && context.measureText(candidate).width > maxWidth) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = candidate;
+    let remaining = word;
+    while (remaining) {
+      const candidate = line ? `${line} ${remaining}` : remaining;
+      if (context.measureText(candidate).width <= maxWidth) {
+        line = candidate;
+        remaining = "";
+        continue;
+      }
+
+      if (line) {
+        lines.push(line);
+        line = "";
+        continue;
+      }
+
+      let splitAt = 1;
+      while (splitAt < remaining.length && context.measureText(remaining.slice(0, splitAt + 1)).width <= maxWidth) {
+        splitAt += 1;
+      }
+      lines.push(remaining.slice(0, splitAt));
+      remaining = remaining.slice(splitAt);
     }
   }
   if (line) lines.push(line);
   return lines;
+}
+
+function fitCanvasText(context, text, options) {
+  const {
+    fontFamily,
+    fontWeight = "400",
+    maxWidth,
+    maxHeight,
+    initialSize,
+    minSize,
+    lineHeightRatio = 1.3,
+    maxLines = Infinity,
+    truncate = true
+  } = options;
+  const normalizedText = text.trim().replace(/\s+/g, " ");
+  for (let fontSize = initialSize; fontSize >= minSize; fontSize -= 1) {
+    context.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+    const lines = wrapCanvasText(context, normalizedText, maxWidth);
+    const lineHeight = fontSize * lineHeightRatio;
+    if (lines.length <= maxLines && lines.length * lineHeight <= maxHeight) {
+      return { fontSize, lines, lineHeight };
+    }
+  }
+
+  context.font = `${fontWeight} ${minSize}px ${fontFamily}`;
+  const allLines = wrapCanvasText(context, normalizedText, maxWidth);
+  const lineHeight = minSize * lineHeightRatio;
+  if (!truncate) return { fontSize: minSize, lines: allLines, lineHeight };
+
+  const visibleLineCount = Math.max(1, Math.min(maxLines, Math.floor(maxHeight / lineHeight)));
+  const lines = allLines.slice(0, visibleLineCount);
+  if (lines.length < allLines.length) {
+    const lastLine = [...lines[lines.length - 1]];
+    while (lastLine.length && context.measureText(`${lastLine.join("")}…`).width > maxWidth) lastLine.pop();
+    lines[lines.length - 1] = `${lastLine.join("").trimEnd()}…`;
+  }
+  return { fontSize: minSize, lines, lineHeight };
 }
 
 function drawRoundedRect(context, x, y, width, height, radius) {
@@ -558,6 +657,7 @@ function drawVerseCard(item, logo) {
   canvas.setAttribute("aria-label", `${item.reference}. ${item.verse} Pensée du jour : ${item.thought}`);
 
   const { width, height } = canvas;
+  context.clearRect(0, 0, width, height);
   const background = context.createLinearGradient(0, 0, width, height);
   background.addColorStop(0, "#10263d");
   background.addColorStop(1, "#294d67");
@@ -567,13 +667,13 @@ function drawVerseCard(item, logo) {
   context.strokeStyle = "rgb(211 177 111 / 22%)";
   context.lineWidth = 2;
   context.beginPath();
-  context.arc(540, 675, 580, 0, Math.PI * 2);
+  context.arc(width / 2, height / 2, 580, 0, Math.PI * 2);
   context.stroke();
   context.beginPath();
-  context.arc(540, 675, 620, 0, Math.PI * 2);
+  context.arc(width / 2, height / 2, 620, 0, Math.PI * 2);
   context.stroke();
 
-  drawRoundedRect(context, 42, 42, 996, 1266, 34);
+  drawRoundedRect(context, 42, 42, width - 84, height - 84, 34);
   context.fillStyle = "#fffdf8";
   context.fill();
   context.strokeStyle = "#d8c49b";
@@ -582,104 +682,106 @@ function drawVerseCard(item, logo) {
 
   context.save();
   context.beginPath();
-  context.arc(540, 166, 62, 0, Math.PI * 2);
+  context.arc(width / 2, 138, 58, 0, Math.PI * 2);
   context.clip();
-  const logoScale = Math.max(124 / logo.naturalWidth, 124 / logo.naturalHeight);
+  const logoScale = Math.max(116 / logo.naturalWidth, 116 / logo.naturalHeight);
   const logoWidth = logo.naturalWidth * logoScale;
   const logoHeight = logo.naturalHeight * logoScale;
-  context.drawImage(logo, 540 - logoWidth / 2, 166 - logoHeight / 2, logoWidth, logoHeight);
+  context.drawImage(logo, width / 2 - logoWidth / 2, 138 - logoHeight / 2, logoWidth, logoHeight);
   context.restore();
 
   context.textAlign = "center";
   context.fillStyle = "#17334d";
-  context.font = "700 24px Arial, sans-serif";
-  context.fillText("MINISTÈRE CHRIST ROI", 540, 264);
+  context.font = "700 40px Arial, sans-serif";
+  context.fillText("MINISTÈRE CHRIST ROI", width / 2, 236);
   context.fillStyle = "#98722e";
-  context.font = "500 16px Arial, sans-serif";
+  context.font = "500 32px Arial, sans-serif";
   context.letterSpacing = "3px";
-  context.fillText("LA PAROLE AU CŒUR DE CHAQUE JOUR", 540, 300);
+  context.fillText("LA PAROLE AU CŒUR DE CHAQUE JOUR", width / 2, 278);
   context.letterSpacing = "0px";
 
   context.strokeStyle = "#e7dcc7";
   context.lineWidth = 2;
   context.beginPath();
-  context.moveTo(170, 335);
-  context.lineTo(910, 335);
+  context.moveTo(150, 320);
+  context.lineTo(width - 150, 320);
   context.stroke();
 
   context.fillStyle = "#98722e";
-  context.font = "700 17px Arial, sans-serif";
-  context.fillText($("#daily-date").textContent.toLocaleUpperCase("fr"), 540, 385);
+  context.font = "700 30px Arial, sans-serif";
+  context.fillText($("#daily-date").textContent.toLocaleUpperCase("fr"), width / 2, 370);
   context.fillStyle = "#778697";
-  context.font = "700 15px Arial, sans-serif";
-  context.fillText("LE VERSET DU JOUR", 540, 446);
+  context.font = "700 28px Arial, sans-serif";
+  context.fillText("LE VERSET DU JOUR", width / 2, 418);
 
-  let fontSize = 50;
-  let verseLines = [];
-  let lineHeight = 0;
-  do {
-    context.font = `500 ${fontSize}px Georgia, serif`;
-    verseLines = wrapCanvasText(context, `« ${item.verse} »`, 800);
-    lineHeight = fontSize * 1.28;
-    if (verseLines.length * lineHeight <= 380 || fontSize <= 28) break;
-    fontSize -= 2;
-  } while (fontSize >= 28);
+  const verseTop = 446;
+  const verseLayout = fitCanvasText(context, `« ${item.verse} »`, {
+    fontFamily: "Georgia, serif",
+    fontWeight: "500",
+    maxWidth: 840,
+    maxHeight: 370,
+    initialSize: 56,
+    minSize: 36,
+    lineHeightRatio: 1.22,
+    truncate: false
+  });
 
   context.fillStyle = "#17334d";
-  context.font = `500 ${fontSize}px Georgia, serif`;
-  verseLines.forEach((line, index) => {
-    context.fillText(line, 540, 510 + index * lineHeight);
+  context.font = `500 ${verseLayout.fontSize}px Georgia, serif`;
+  verseLayout.lines.forEach((line, index) => {
+    context.fillText(line, width / 2, verseTop + verseLayout.fontSize + index * verseLayout.lineHeight);
   });
-  const referenceY = 510 + verseLines.length * lineHeight + 34;
+  const referenceY = verseTop + verseLayout.lines.length * verseLayout.lineHeight + 34;
   context.fillStyle = "#98722e";
-  context.font = "700 18px Arial, sans-serif";
-  context.fillText(`${item.reference} · LOUIS SEGOND 1910`, 540, referenceY);
+  context.font = "700 32px Arial, sans-serif";
+  context.fillText(`${item.reference} · LOUIS SEGOND 1910`, width / 2, referenceY);
 
-  const reflectionDividerY = Math.min(1000, Math.max(860, referenceY + 70));
+  const reflectionDividerY = referenceY + 52;
   context.strokeStyle = "#e7dcc7";
   context.beginPath();
-  context.moveTo(170, reflectionDividerY);
-  context.lineTo(910, reflectionDividerY);
+  context.moveTo(150, reflectionDividerY);
+  context.lineTo(width - 150, reflectionDividerY);
   context.stroke();
   context.fillStyle = "#778697";
-  context.font = "700 14px Arial, sans-serif";
-  context.fillText("UNE PENSÉE POUR AUJOURD’HUI", 540, reflectionDividerY + 52);
+  context.font = "700 28px Arial, sans-serif";
+  context.fillText("UNE PENSÉE POUR AUJOURD’HUI", width / 2, reflectionDividerY + 43);
 
-  let titleSize = 30;
-  let titleLines = [];
-  do {
-    context.font = `500 ${titleSize}px Georgia, serif`;
-    titleLines = wrapCanvasText(context, item.title, 790);
-    if (titleLines.length <= 2 || titleSize <= 22) break;
-    titleSize -= 2;
-  } while (titleSize >= 22);
+  const titleTop = reflectionDividerY + 100;
+  const titleLayout = fitCanvasText(context, item.title, {
+    fontFamily: "Georgia, serif",
+    fontWeight: "500",
+    maxWidth: 820,
+    maxHeight: 120,
+    initialSize: 50,
+    minSize: 36,
+    lineHeightRatio: 1.16,
+    maxLines: 2
+  });
   context.fillStyle = "#17334d";
-  context.font = `500 ${titleSize}px Georgia, serif`;
-  const titleY = reflectionDividerY + 100;
-  titleLines.slice(0, 2).forEach((line, index) => {
-    context.fillText(line, 540, titleY + index * 38);
+  context.font = `500 ${titleLayout.fontSize}px Georgia, serif`;
+  titleLayout.lines.forEach((line, index) => {
+    context.fillText(line, width / 2, titleTop + titleLayout.fontSize + index * titleLayout.lineHeight);
   });
 
-  const thoughtY = titleY + Math.min(titleLines.length, 2) * 38 + 22;
-  let thoughtSize = 20;
-  let thoughtLines = [];
-  let thoughtLineHeight = 0;
-  do {
-    context.font = `400 ${thoughtSize}px Arial, sans-serif`;
-    thoughtLines = wrapCanvasText(context, item.thought, 800);
-    thoughtLineHeight = thoughtSize * 1.4;
-    if (thoughtLines.length * thoughtLineHeight <= 1250 - thoughtY || thoughtSize <= 16) break;
-    thoughtSize -= 1;
-  } while (thoughtSize >= 16);
+  const thoughtTop = titleTop + titleLayout.lines.length * titleLayout.lineHeight + 22;
+  const footerY = height - 58;
+  const thoughtLayout = fitCanvasText(context, item.thought, {
+    fontFamily: "Arial, sans-serif",
+    maxWidth: 820,
+    maxHeight: footerY - thoughtTop - 40,
+    initialSize: 42,
+    minSize: 36,
+    lineHeightRatio: 1.32
+  });
   context.fillStyle = "#536478";
-  context.font = `400 ${thoughtSize}px Arial, sans-serif`;
-  thoughtLines.forEach((line, index) => {
-    context.fillText(line, 540, thoughtY + index * thoughtLineHeight);
+  context.font = `400 ${thoughtLayout.fontSize}px Arial, sans-serif`;
+  thoughtLayout.lines.forEach((line, index) => {
+    context.fillText(line, width / 2, thoughtTop + thoughtLayout.fontSize + index * thoughtLayout.lineHeight);
   });
 
   context.fillStyle = "#98722e";
-  context.font = "700 14px Arial, sans-serif";
-  context.fillText("MINISTÈRE CHRIST ROI", 540, 1280);
+  context.font = "700 36px Arial, sans-serif";
+  context.fillText("MINISTÈRE CHRIST ROI", width / 2, footerY);
 }
 
 function createVerseCardBlob() {
@@ -790,6 +892,7 @@ function setView(view) {
     if (active) button.setAttribute("aria-current", "page");
     else button.removeAttribute("aria-current");
   });
+  if (view === "journal") window.scrollTo(0, 0);
 }
 
 function renderAdvice(filter = "Tout") {
@@ -806,11 +909,14 @@ function renderAdvice(filter = "Tout") {
     title.textContent = item.title;
     const text = document.createElement("p");
     text.textContent = item.text;
+    const context = document.createElement("p");
+    context.className = "advice-card-context";
+    context.textContent = dailyAdvicePrompts[item.category](activeDailyItem);
     const mark = document.createElement("span");
     mark.className = "advice-mark";
     mark.setAttribute("aria-hidden", "true");
     mark.textContent = item.symbol;
-    card.append(tag, title, text, mark);
+    card.append(tag, title, text, context, mark);
     cards.append(card);
   });
 }
@@ -884,7 +990,7 @@ function renderNotes() {
 function showProfileEditor() {
   const profile = appData.profile;
   $("#profile-form").reset();
-  $("#profile-name-input").value = profile ? profile.name : "";
+  $("#profile-name-input").value = profile ? formatProfileName(profile.name) : "";
   $("#profile-age-band").value = profile ? profile.ageBand : "";
   $("#profile-title").textContent = profile ? "Ton espace, à ton image." : "Bienvenue dans ton espace.";
   $("#profile-submit").firstChild.textContent = profile ? "Enregistrer mes changements " : "Entrer dans mon espace ";
@@ -918,7 +1024,7 @@ function clearMeditationPrompt() {
 
 $("#profile-form").addEventListener("submit", event => {
   event.preventDefault();
-  const name = $("#profile-name-input").value.trim();
+  const name = formatProfileName($("#profile-name-input").value);
   const ageBand = $("#profile-age-band").value;
   if (!name || !ageBands.includes(ageBand)) return;
 
@@ -958,14 +1064,6 @@ $$(".nav-item[data-view]").forEach(button => button.addEventListener("click", ()
   if (button.dataset.view === "journal") clearMeditationPrompt();
   setView(button.dataset.view);
 }));
-$("#advice-open-verse").addEventListener("click", () => {
-  setView("daily");
-  $("#daily-card").scrollIntoView({ behavior: "smooth", block: "start" });
-});
-$("#advice-write-reflection").addEventListener("click", () => {
-  if (!activeDailyItem) return;
-  openJournalWithPrompt(activeDailyItem.question);
-});
 $("#advice-filters").addEventListener("click", event => {
   const button = event.target.closest("[data-filter]");
   if (!button) return;
@@ -1035,7 +1133,7 @@ $("#install-banner-action").addEventListener("click", requestInstall);
 $("#install-banner-dismiss").addEventListener("click", () => hideInstallBanner(true));
 $("#morning-reminder-toggle").addEventListener("click", toggleMorningReminder);
 $("#morning-reminder-save-time").addEventListener("click", saveMorningReminderTime);
-void initializeMorningReminder();
+morningReminderInitialization = initializeMorningReminder();
 window.addEventListener("beforeinstallprompt", event => {
   event.preventDefault();
   deferredInstallPrompt = event;
@@ -1087,6 +1185,7 @@ $("#create-verse-card").addEventListener("click", async () => {
   if (!activeDailyItem) return;
   verseCardDialog.showModal();
   verseCardBlob = null;
+  $("#download-verse-card").disabled = true;
   $("#share-verse-card").hidden = true;
   $("#verse-card-status").textContent = "Préparation de ta carte…";
   try {
@@ -1095,6 +1194,7 @@ $("#create-verse-card").addEventListener("click", async () => {
     if (!logo.naturalWidth) throw new Error("Le logo de l’église n’est pas disponible.");
     drawVerseCard(activeDailyItem, logo);
     verseCardBlob = await createVerseCardBlob();
+    $("#download-verse-card").disabled = false;
   } catch (error) {
     console.error("La carte du verset n’a pas pu être créée.", error);
     $("#verse-card-status").textContent = "La carte n’a pas pu être créée. Vérifie que le logo est chargé, puis réessaie.";
@@ -1114,6 +1214,9 @@ $("#create-verse-card").addEventListener("click", async () => {
   $("#verse-card-status").textContent = $("#share-verse-card").hidden
     ? "Ta carte est prête à être téléchargée et partagée."
     : "Ta carte est prête. Tu peux la télécharger ou la partager.";
+});
+verseCardDialog.addEventListener("click", event => {
+  if (event.target === verseCardDialog) verseCardDialog.close();
 });
 $("#verse-card-close").addEventListener("click", () => verseCardDialog.close());
 $("#download-verse-card").addEventListener("click", () => {
@@ -1135,7 +1238,9 @@ $("#download-verse-card").addEventListener("click", () => {
   }
 });
 $("#share-verse-card").addEventListener("click", async () => {
-  if (!verseCardBlob || typeof navigator.share !== "function") return;
+  const button = $("#share-verse-card");
+  if (!verseCardBlob || typeof navigator.share !== "function" || button.disabled) return;
+  button.disabled = true;
   try {
     const file = new File([verseCardBlob], `carte-mcr-${$("#daily-date").dateTime}.png`, { type: "image/png" });
     await navigator.share({
@@ -1148,6 +1253,8 @@ $("#share-verse-card").addEventListener("click", async () => {
     if (error.name === "AbortError") return;
     console.error("Le partage de la carte a échoué.", error);
     $("#verse-card-status").textContent = "Le partage n’a pas fonctionné. Tu peux télécharger l’image à la place.";
+  } finally {
+    button.disabled = false;
   }
 });
 $("#share-day").addEventListener("click", async () => {
@@ -1237,7 +1344,6 @@ function scheduleMidnightRefresh() {
 
 renderProfileGreeting();
 renderDailyContent();
-renderAdvice(savedAdviceFilter);
 renderNotes();
 updateConnectionStatus();
 updateEntryGreeting();

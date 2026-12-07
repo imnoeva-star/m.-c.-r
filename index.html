@@ -44,7 +44,7 @@
           <nav class="main-nav" aria-label="Navigation principale">
             <button class="nav-item active" type="button" data-view="daily" aria-current="page"><span class="nav-icon">✳</span><span>Verset du jour</span></button>
             <button class="nav-item" type="button" data-view="advice"><span class="nav-icon">☼</span><span>Conseils</span></button>
-            <button class="nav-item" type="button" data-view="journal"><span class="nav-icon">▤</span><span>Carnet spirituel</span></button>
+            <button class="nav-item" type="button" data-view="journal"><span class="nav-icon">▤</span><span>Mon carnet</span></button>
           </nav>
           <div class="rail-note">
             <span class="little-sun" aria-hidden="true">☼</span>
@@ -71,23 +71,26 @@
               <section class="daily-scripture">
                 <p id="daily-verse"></p>
                 <small id="daily-reference"></small>
+                <div class="daily-scripture-actions">
+                  <button class="button-secondary" id="read-verse" type="button" aria-pressed="false"><span id="read-verse-label">Écouter le verset</span><span id="read-verse-icon" aria-hidden="true">▶</span></button>
+                  <p class="daily-audio-status" id="audio-status" role="status" aria-live="polite"></p>
+                </div>
               </section>
               <p class="daily-thought" id="daily-thought"></p>
               <div class="daily-details">
                 <div><span>UN CONSEIL</span><p id="daily-advice"></p></div>
                 <div><span>À VIVRE AUJOURD’HUI</span><p id="daily-challenge"></p></div>
+                <div class="daily-prayer"><span>PRIÈRE DU JOUR</span><p id="daily-prayer"></p></div>
                 <div class="daily-question"><span>POUR MÉDITER</span><p id="daily-question"></p></div>
               </div>
               <div class="daily-footer">
                 <p id="age-personalization"></p>
                 <div class="daily-actions">
-                  <button class="button-secondary" id="read-verse" type="button" aria-pressed="false"><span id="read-verse-label">Écouter le verset</span><span id="read-verse-icon" aria-hidden="true">▶</span></button>
                   <button class="button-secondary" id="share-day" type="button">Partager <span>↗</span></button>
                   <button class="button-secondary" id="create-verse-card" type="button">Créer une carte <span aria-hidden="true">✧</span></button>
                   <button class="button-primary" id="write-reflection" type="button">Garder dans mon carnet <span>↗</span></button>
                 </div>
               </div>
-              <p class="daily-audio-status" id="audio-status" role="status" aria-live="polite"></p>
               <p class="daily-share-status" id="share-status" role="status" aria-live="polite"></p>
             </article>
             <section class="morning-reminder card" id="morning-reminder" aria-labelledby="morning-reminder-title" hidden>
@@ -95,7 +98,7 @@
               <div class="morning-reminder-content">
                 <p class="morning-reminder-kicker">UN RAPPEL SUR TON TÉLÉPHONE</p>
                 <h2 id="morning-reminder-title">Commencer la journée avec la Parole</h2>
-                <p>Choisis ton heure : le rappel est programmé sur cet appareil, sans connexion et même si l’application est fermée. Android peut ajuster l’heure selon ses réglages d’économie d’énergie.</p>
+                <p>Si tu acceptes les notifications à la première ouverture, un rappel quotidien est programmé sur cet appareil, même hors connexion. Modifie l’heure ici ou désactive le rappel. Android peut ajuster l’heure selon l’économie d’énergie.</p>
                 <div class="morning-reminder-controls">
                   <label for="morning-reminder-time">Chaque matin à
                     <input id="morning-reminder-time" type="time" value="08:00">
@@ -112,40 +115,19 @@
             <div class="page-heading">
               <p class="eyebrow"><span class="eyebrow-spark">✦</span> LA PAROLE EN ACTION</p>
               <h1 id="advice-title">Vivre la parole, <span>aujourd’hui.</span></h1>
-              <p class="intro-copy">Retrouve le verset du jour, comprends son invitation, puis avance avec une action concrète et une prière.</p>
+              <p class="intro-copy">Des pistes concrètes inspirées du thème du verset du jour.</p>
             </div>
             <article class="reflection-path" aria-labelledby="advice-theme">
               <header class="reflection-path-heading">
                 <div class="daily-icon" aria-hidden="true">✦</div>
                 <div>
-                  <p class="daily-kicker">LE FIL DU JOUR · <time id="advice-date"></time></p>
+                  <p class="daily-kicker">THÈME DU JOUR</p>
                   <h2 id="advice-theme"></h2>
                 </div>
               </header>
-              <blockquote class="reflection-scripture">
-                <p id="advice-verse"></p>
-                <cite id="advice-reference"></cite>
-              </blockquote>
-              <div class="reflection-path-content">
-                <section>
-                  <p class="reflection-label">COMPRENDRE</p>
-                  <p id="advice-thought"></p>
-                </section>
-                <section class="reflection-practice">
-                  <p class="reflection-label">À VIVRE AUJOURD’HUI</p>
-                  <p id="advice-practice"></p>
-                </section>
-                <section class="reflection-prayer">
-                  <p class="reflection-label">PRIÈRE DU JOUR</p>
-                  <p id="advice-prayer"></p>
-                </section>
-              </div>
-              <footer class="reflection-path-actions">
-                <button class="button-secondary" id="advice-open-verse" type="button">Revoir le verset du jour <span aria-hidden="true">↗</span></button>
-                <button class="button-primary" id="advice-write-reflection" type="button">Noter ma réflexion <span aria-hidden="true">✎</span></button>
-              </footer>
+              <p class="reflection-reference"><span>PASSAGE</span><strong id="advice-reference"></strong></p>
             </article>
-            <h2 class="advice-more-title">D’autres pistes pour le quotidien</h2>
+            <h2 class="advice-more-title">Choisis une piste pour aujourd’hui</h2>
             <div class="chip-row" role="group" aria-label="Filtrer les pistes complémentaires" id="advice-filters">
               <button class="filter-chip selected" type="button" data-filter="Tout" aria-pressed="true">Tout</button>
               <button class="filter-chip" type="button" data-filter="Apaiser l’esprit" aria-pressed="false">Apaiser l’esprit</button>
@@ -160,8 +142,8 @@
           <section class="view-panel" id="view-journal" aria-labelledby="journal-title" hidden>
             <div class="page-heading">
               <p class="eyebrow"><span class="eyebrow-spark">✦</span> UN ESPACE RIEN QU’À TOI</p>
-              <h1 id="journal-title">Ton carnet <span>de bord.</span></h1>
-              <p class="intro-copy">Dépose ici ce qui prend de la place, ou garde une trace des petits bonheurs.</p>
+              <h1 id="journal-title">Mon carnet</h1>
+              <p class="intro-copy">Garde une trace de ta prière, de ta méditation ou des petits bonheurs du jour.</p>
             </div>
             <div class="journal-layout">
               <div class="journal-compose card">
@@ -257,18 +239,18 @@
       <p class="eyebrow">À GARDER OU À PARTAGER</p>
       <h2 id="verse-card-title">Ta carte du jour</h2>
       <p class="verse-card-intro" id="verse-card-description">Une image avec le verset du jour et le logo du Ministère Christ Roi, créée sur cet appareil.</p>
-      <canvas id="verse-card-canvas" width="1080" height="1350" role="img" aria-label="Carte du verset du jour"></canvas>
+      <canvas id="verse-card-canvas" width="1080" height="1440" role="img" aria-label="Carte du verset du jour"></canvas>
       <p class="verse-card-status" id="verse-card-status" role="status" aria-live="polite"></p>
       <div class="verse-card-actions">
         <button class="button-secondary" id="share-verse-card" type="button" hidden>Partager l’image <span aria-hidden="true">↗</span></button>
-        <button class="button-primary" id="download-verse-card" type="button">Télécharger la carte <span aria-hidden="true">↓</span></button>
+        <button class="button-primary" id="download-verse-card" type="button" disabled>Télécharger la carte <span aria-hidden="true">↓</span></button>
       </div>
     </dialog>
 
     <nav class="mobile-nav" aria-label="Navigation principale" inert aria-hidden="true">
       <button class="nav-item active" type="button" data-view="daily" aria-current="page"><span class="nav-icon">✳</span><span>Verset du jour</span></button>
       <button class="nav-item" type="button" data-view="advice"><span class="nav-icon">☼</span><span>Conseils</span></button>
-      <button class="nav-item" type="button" data-view="journal"><span class="nav-icon">▤</span><span>Carnet</span></button>
+      <button class="nav-item" type="button" data-view="journal"><span class="nav-icon">▤</span><span>Mon carnet</span></button>
     </nav>
     <script type="module" src="./app.js"></script>
   </body>

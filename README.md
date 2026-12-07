@@ -1,8 +1,8 @@
 # Ministère Christ Roi
 
-Application pour le Ministère Christ Roi : le site reste installable comme PWA et peut aussi être compilé en application Android native avec Capacitor. La page d’accueil présente le verset biblique complet du jour (Louis Segond 1910), une explication, un conseil et une piste de réflexion. L’onglet Conseils reprend ce même verset et sa méditation, puis propose une mise en pratique et une prière du jour ; ses conseils complémentaires restent accessibles en dessous. Le profil, les préférences et les notes sont enregistrés dans le stockage local de l’appareil.
+Application pour le Ministère Christ Roi : le site reste installable comme PWA et peut aussi être compilé en application Android native avec Capacitor. La page d’accueil présente le verset biblique complet du jour (Louis Segond 1910), une explication, un conseil, une action concrète et une prière distincts, puis une piste de réflexion. L’onglet Conseils se concentre sur le thème du jour et des pistes pratiques liées au passage, sans répéter la méditation ni la prière. Le profil, les préférences et les notes sont enregistrés dans le stockage local de l’appareil.
 
-À chaque ouverture, un écran aux couleurs du Ministère Christ Roi présente le logo et écrit « Bonjour » ou « Bonsoir », avec le prénom s’il est enregistré sur cet appareil. Le profil n’est pas demandé automatiquement.
+À chaque ouverture, un écran aux couleurs du Ministère Christ Roi présente le logo et le même accueil « Bonjour » ou « Bonsoir » que l’en-tête, avec le prénom correctement formaté s’il est enregistré sur cet appareil. Le profil n’est pas demandé automatiquement.
 
 ## Publier l’application sur Render
 
@@ -20,7 +20,7 @@ Le manifeste source est `public/manifest.json` et est publié à l’URL racine 
 
 ## Construire l’application Android
 
-L’application native réutilise l’interface et les contenus hors ligne du site. Le rappel quotidien est une notification locale : il ne nécessite ni serveur ni connexion Internet. Android peut ajuster son heure de livraison en fonction de l’économie d’énergie. L’autorisation de notification n’est demandée qu’au moment où le rappel est activé.
+L’application native réutilise l’interface et les contenus hors ligne du site. À sa première ouverture, elle demande l’autorisation d’envoyer des notifications; si elle est accordée, un rappel quotidien est programmé à 8 h. L’heure peut ensuite être modifiée ou le rappel désactivé dans l’application. La notification est locale : elle ne nécessite ni serveur ni connexion Internet. Android peut ajuster son heure de livraison en fonction de l’économie d’énergie.
 
 Pour générer le projet Android une première fois, avec Node.js 24 et Android Studio/SDK installés :
 
@@ -39,8 +39,8 @@ Après chaque modification des fichiers de l’application ou des contenus, incr
 ## Données et fonctionnement hors ligne
 
 - Les notes, le profil et les préférences restent dans le stockage local de ce navigateur et de cet appareil. Ils ne sont ni synchronisés ni sauvegardés automatiquement ; effacer les données du navigateur les supprime.
-- L’application contient 365 versets distincts de la Louis Segond 1910, chacun associé à sa propre explication et à son conseil, plus un contenu dédié au 29 février. L’onglet Conseils réutilise ces données du jour hors ligne et formule une prière en lien avec la référence et le conseil. Le texte de la traduction est dans le domaine public. Source des données : [free-bible-translations](https://github.com/dfoerder/free-bible-translations), dossier `fra/lsg1910`.
-- Depuis la page du verset, **Créer une carte** produit une image PNG partageable avec le logo de l’église. La carte est générée sur l’appareil, sans service externe.
+- L’application contient 365 versets distincts de la Louis Segond 1910, chacun associé à sa propre explication et à son conseil, plus un contenu dédié au 29 février. L’action du jour complète le conseil sans le répéter ; la prière s’appuie sur le thème du passage. Les pistes complémentaires sont reliées à la référence et au thème du jour, avec un filtre par catégorie. Le texte de la traduction est dans le domaine public. Source des données : [free-bible-translations](https://github.com/dfoerder/free-bible-translations), dossier `fra/lsg1910`.
+- Depuis la page du verset, **Créer une carte** produit sur l’appareil un aperçu PNG haute résolution (1080 × 1440), avec le logo et une typographie adaptée au partage. Le téléchargement et le partage utilisent la même image que l’aperçu.
 - Les polices Google sont facultatives et ne sont chargées que lorsque l’app est en ligne ; leur absence ne bloque aucune vue.
 - Après une première visite en ligne et l’installation du service worker, les pages, les versets, le logo et les fonctions principales restent disponibles sans forfait Internet, tant que le navigateur conserve son cache et ses données locales. Si le logo JPEG ne se charge pas, l’application utilise l’icône PNG locale mise en cache.
 - La lecture du verset utilise la synthèse vocale de l’appareil. Pour écouter hors connexion, une voix française doit être installée sur l’appareil ; selon le système, son téléchargement initial peut nécessiter Internet.

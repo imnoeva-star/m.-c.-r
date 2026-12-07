@@ -6,7 +6,6 @@ const staticFiles = [
   "daily-verses.js",
   "daily-content.js",
   "sw.js",
-  "manifest.webmanifest",
   "Logo.jpeg",
   "icon-192.png",
   "icon-512.png",

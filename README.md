@@ -16,6 +16,8 @@ Après le déploiement, ouvrir l’adresse publiée une première fois avec une 
 
 Après l’écran d’accueil, une bannière descend du haut lorsque le navigateur autorise l’installation. Sur Android et les navigateurs compatibles, **Installer** ouvre directement la confirmation native `beforeinstallprompt`; le bouton d’en-tête n’apparaît que lorsque cette action est disponible. L’installation confirmée masque les propositions dans la PWA installée. Sur iPhone ou iPad, Safari affiche une indication courte **Partager → Sur l’écran d’accueil**, car iOS ne fournit pas de prompt d’installation natif au site. Fermer la bannière la met en pause pendant sept jours, puis elle peut réapparaître.
 
+Le manifeste source est `public/manifest.json` et est publié à l’URL racine `/manifest.json`, avec un type MIME JSON et des chemins absolus pour `start_url`, `scope` et les icônes.
+
 ## Construire l’application Android
 
 L’application native réutilise l’interface et les contenus hors ligne du site. Le rappel quotidien est une notification locale : il ne nécessite ni serveur ni connexion Internet. Android peut ajuster son heure de livraison en fonction de l’économie d’énergie. L’autorisation de notification n’est demandée qu’au moment où le rappel est activé.
